@@ -1,0 +1,342 @@
+// src/pages/clinic/AppointmentsList.jsx
+//
+// Shows this clinic's appointments and lets them mark each one
+// Completed / No-show / Cancelled. There's no "confirm" action here —
+// the appointment already exists the moment a patient books it; this
+// screen is purely for recording what actually happened.
+//
+// STATUS VALUES — aligned to what Android actually writes: 'booked'
+// (initial), 'completed', 'no-show', 'cancelled', all lowercase. The
+// manuscript's own Data Dictionary and prose disagree with each other
+// here (the table lists 'cancelled'/'completed'/'no-show' with no
+// initial state at all; the prose paragraph next to it says
+// 'booked'/'completed'/'cancelled' with no no-show) — worth reconciling
+// in the manuscript. This code follows the real Firestore data Android
+// writes, plus keeps no-show since a clinic needs to distinguish it
+// from a cancellation.
+//
+// Commission is no longer tracked here — per the manuscript's actual
+// Payment entity (pay_id, clin_id, appt_id, pay_amt, pay_date), a
+// payment record represents a SETTLED commission for one specific
+// appointment, not an accumulating balance. Admin's Reports screen
+// (CommissionReports.jsx) now owns all of that.
+//
+// clin_id comes from users/{uid}.clin_id (see src/hooks/useClinicId.js),
+// same as AvailabilityManager.jsx.
+//
+// ASSUMPTION: to show a patient's name instead of a raw usr_id, this
+// looks up users/{usr_id} and tries a few common field names (usr_name,
+// name, fullName). Tell me the real field and I'll simplify this to
+// just that one.
+//
+// ASSUMPTION: each appointment doc has a scr_id field (per the
+// manuscript's Appointment entity, Table 15) pointing at the screening
+// that led to the booking. If an appointment doesn't have one, "View
+// screening result" shows a graceful "not linked" message.
+
+import { useEffect, useState } from 'react';
+import { collection, query, where, orderBy, onSnapshot, doc, updateDoc, getDoc } from 'firebase/firestore';
+import { db } from '../../firebase';
+import { useClinicId } from '../../hooks/useClinicId';
+import { formatTimestamp, formatDateString } from '../../utils/formatDate';
+
+// value = what's stored in Firestore, label = what the clinic sees
+const STATUS_META = [
+  { value: 'booked', label: 'Upcoming' },
+  { value: 'completed', label: 'Completed' },
+  { value: 'no-show', label: 'No-show' },
+  { value: 'cancelled', label: 'Cancelled' },
+];
+
+const STATUS_STYLES = {
+  booked: 'bg-amber-500/10 text-amber-600 border-amber-500/30',
+  completed: 'bg-sage-500/10 text-sage-600 border-sage-500/30',
+  'no-show': 'bg-rust-500/10 text-rust-600 border-rust-500/30',
+  cancelled: 'bg-paper-300 text-slate-600 border-paper-300',
+};
+
+function labelFor(value) {
+  return STATUS_META.find((s) => s.value === value)?.label || value;
+}
+
+export default function AppointmentsList() {
+  const { clinId, loading: loadingClinId, error: clinIdError } = useClinicId();
+
+  const [appointments, setAppointments] = useState([]);
+  const [patientNames, setPatientNames] = useState({}); // usr_id -> display name
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+  const [activeTab, setActiveTab] = useState('booked');
+  const [updatingId, setUpdatingId] = useState(null);
+  const [expandedApptId, setExpandedApptId] = useState(null);
+  const [screeningCache, setScreeningCache] = useState({}); // apptId -> data | 'loading' | 'not-linked' | 'error'
+
+  // Live-updates: new bookings from the mobile app show up here without
+  // needing to refresh the page.
+  useEffect(() => {
+    if (!clinId) return;
+
+    const appointmentsQuery = query(
+      collection(db, 'appointments'),
+      where('clin_id', '==', clinId),
+      orderBy('appt_date', 'asc')
+    );
+
+    const unsubscribe = onSnapshot(
+      appointmentsQuery,
+      (snapshot) => {
+        const rows = snapshot.docs.map((d) => ({ id: d.id, ...d.data() }));
+        setAppointments(rows);
+        setLoading(false);
+      },
+      (err) => {
+        console.error(err);
+        setError('Could not load appointments.');
+        setLoading(false);
+      }
+    );
+
+    return unsubscribe;
+  }, [clinId]);
+
+  // Fetch display names for any patients we haven't looked up yet.
+  useEffect(() => {
+    const missingIds = [...new Set(appointments.map((a) => a.usr_id))].filter(
+      (id) => id && !(id in patientNames)
+    );
+
+    if (missingIds.length === 0) return;
+
+    missingIds.forEach(async (usrId) => {
+      try {
+        const userSnap = await getDoc(doc(db, 'users', usrId));
+        const data = userSnap.data();
+        const name = data?.usr_name || data?.name || data?.fullName || data?.email || usrId;
+        setPatientNames((prev) => ({ ...prev, [usrId]: name }));
+      } catch {
+        setPatientNames((prev) => ({ ...prev, [usrId]: usrId }));
+      }
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [appointments]);
+
+  async function handleSetStatus(appointmentId, status) {
+    setUpdatingId(appointmentId);
+    try {
+      await updateDoc(doc(db, 'appointments', appointmentId), {
+        appt_status: status,
+      });
+    } catch (err) {
+      console.error(err);
+      setError('Could not update that appointment. Try again.');
+    } finally {
+      setUpdatingId(null);
+    }
+  }
+
+  async function toggleScreening(appt) {
+    const apptId = appt.id;
+
+    if (expandedApptId === apptId) {
+      setExpandedApptId(null);
+      return;
+    }
+    setExpandedApptId(apptId);
+
+    if (screeningCache[apptId]) return; // already fetched
+
+    if (!appt.scr_id) {
+      setScreeningCache((prev) => ({ ...prev, [apptId]: 'not-linked' }));
+      return;
+    }
+
+    setScreeningCache((prev) => ({ ...prev, [apptId]: 'loading' }));
+    try {
+      const screeningSnap = await getDoc(doc(db, 'screenings', appt.scr_id));
+      if (!screeningSnap.exists()) {
+        setScreeningCache((prev) => ({ ...prev, [apptId]: 'not-linked' }));
+        return;
+      }
+      const screening = screeningSnap.data();
+
+      let condition = null;
+      if (screening.scr_condition) {
+        const condSnap = await getDoc(doc(db, 'conditions', screening.scr_condition));
+        if (condSnap.exists()) condition = condSnap.data();
+      }
+
+      setScreeningCache((prev) => ({
+        ...prev,
+        [apptId]: { screening, condition },
+      }));
+    } catch (err) {
+      console.error(err);
+      setScreeningCache((prev) => ({ ...prev, [apptId]: 'error' }));
+    }
+  }
+
+  const visible = appointments.filter((a) => (a.appt_status || 'booked') === activeTab);
+
+  if (loadingClinId) {
+    return (
+      <section className="rounded-xl border border-paper-300 bg-white p-6 shadow-sm transition-shadow duration-300 hover:shadow-md">
+        <p className="font-sans text-sm text-slate-600">Loading…</p>
+      </section>
+    );
+  }
+
+  if (clinIdError) {
+    return (
+      <section className="rounded-xl border border-paper-300 bg-white p-6 shadow-sm transition-shadow duration-300 hover:shadow-md">
+        <p role="alert" className="font-sans text-sm text-rust-600">{clinIdError}</p>
+      </section>
+    );
+  }
+
+  return (
+    <section className="rounded-xl border border-paper-300 bg-white p-6 shadow-sm transition-shadow duration-300 hover:shadow-md">
+      <h3 className="font-display text-lg text-ink-900">Appointments</h3>
+      <p className="mt-1 font-sans text-sm text-slate-600">
+        Mark each appointment's outcome after the visit. A doctor is
+        assigned informally at check-in — this list doesn't track that.
+      </p>
+
+      <div className="mt-5 flex gap-1 border-b border-paper-300">
+        {STATUS_META.map(({ value, label }) => {
+          const count = appointments.filter((a) => (a.appt_status || 'booked') === value).length;
+          return (
+            <button
+              key={value}
+              onClick={() => setActiveTab(value)}
+              className={`px-3.5 py-2 font-sans text-sm font-medium transition ${
+                activeTab === value
+                  ? 'border-b-2 border-ink-900 text-ink-900'
+                  : 'text-slate-400 hover:text-ink-900'
+              }`}
+            >
+              {label} <span className="text-xs">({count})</span>
+            </button>
+          );
+        })}
+      </div>
+
+      {error && (
+        <p role="alert" className="mt-4 font-sans text-sm text-rust-600">
+          {error}
+        </p>
+      )}
+
+      <div className="mt-4 space-y-3">
+        {loading ? (
+          <p className="font-sans text-sm text-slate-600">Loading…</p>
+        ) : visible.length === 0 ? (
+          <p className="font-sans text-sm text-slate-600">
+            {activeTab === 'booked'
+              ? 'No upcoming appointments. Once a patient books an open date, it shows up here.'
+              : `No ${labelFor(activeTab).toLowerCase()} appointments.`}
+          </p>
+        ) : (
+          visible.map((appt) => {
+            const cacheEntry = screeningCache[appt.id];
+            const isExpanded = expandedApptId === appt.id;
+
+            return (
+              <div key={appt.id} className="rounded-lg border border-paper-300 p-4">
+                <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                  <div>
+                    <p className="font-sans text-sm font-semibold text-ink-900">
+                      {patientNames[appt.usr_id] || appt.usr_id}
+                    </p>
+                    <p className="font-sans text-xs text-slate-600">
+                      {formatDateString(appt.appt_date)}
+                    </p>
+                  </div>
+
+                  {activeTab === 'booked' ? (
+                    <div className="flex flex-wrap gap-2">
+                      <button
+                        onClick={() => handleSetStatus(appt.id, 'completed')}
+                        disabled={updatingId === appt.id}
+                        className="rounded-lg border border-sage-500/40 bg-sage-500/10 px-3 py-1.5 font-sans text-xs font-semibold text-sage-600 transition hover:bg-sage-500/20 disabled:opacity-50"
+                      >
+                        Completed
+                      </button>
+                      <button
+                        onClick={() => handleSetStatus(appt.id, 'no-show')}
+                        disabled={updatingId === appt.id}
+                        className="rounded-lg border border-rust-500/40 bg-rust-500/10 px-3 py-1.5 font-sans text-xs font-semibold text-rust-600 transition hover:bg-rust-500/20 disabled:opacity-50"
+                      >
+                        No-show
+                      </button>
+                      <button
+                        onClick={() => handleSetStatus(appt.id, 'cancelled')}
+                        disabled={updatingId === appt.id}
+                        className="rounded-lg border border-paper-300 bg-paper-200 px-3 py-1.5 font-sans text-xs font-semibold text-slate-600 transition hover:bg-paper-300 disabled:opacity-50"
+                      >
+                        Cancelled
+                      </button>
+                    </div>
+                  ) : (
+                    <span
+                      className={`w-fit rounded-full border px-3 py-1 font-sans text-xs font-semibold ${STATUS_STYLES[appt.appt_status]}`}
+                    >
+                      {labelFor(appt.appt_status)}
+                    </span>
+                  )}
+                </div>
+
+                <button
+                  onClick={() => toggleScreening(appt)}
+                  className="mt-3 font-sans text-xs font-medium text-ink-900 underline"
+                >
+                  {isExpanded ? 'Hide screening result' : 'View screening result'}
+                </button>
+
+                {isExpanded && (
+                  <div className="mt-3 rounded-lg bg-paper-200 p-4">
+                    {cacheEntry === 'loading' && (
+                      <p className="font-sans text-sm text-slate-600">Loading…</p>
+                    )}
+                    {cacheEntry === 'not-linked' && (
+                      <p className="font-sans text-sm text-slate-600">
+                        No screening result is linked to this appointment yet.
+                      </p>
+                    )}
+                    {cacheEntry === 'error' && (
+                      <p role="alert" className="font-sans text-sm text-rust-600">
+                        Could not load the screening result.
+                      </p>
+                    )}
+                    {cacheEntry && typeof cacheEntry === 'object' && (
+                      <div className="space-y-2">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span className="font-sans text-sm font-semibold text-ink-900">
+                            {cacheEntry.condition?.cond_name || cacheEntry.screening.scr_condition}
+                          </span>
+                          <span className="rounded-full bg-amber-500/10 px-2.5 py-0.5 font-sans text-xs font-semibold text-amber-600">
+                            {cacheEntry.screening.scr_urgencyLevel}
+                          </span>
+                        </div>
+                        <p className="font-sans text-xs text-slate-600">
+                          Confidence: {cacheEntry.screening.scr_confidence}% · Scanned {formatTimestamp(cacheEntry.screening.scr_date)}
+                        </p>
+                        {cacheEntry.condition?.cond_description && (
+                          <p className="font-sans text-sm text-ink-900">{cacheEntry.condition.cond_description}</p>
+                        )}
+                        {cacheEntry.condition?.cond_recommendation && (
+                          <p className="font-sans text-sm text-slate-600">
+                            <strong>Recommendation:</strong> {cacheEntry.condition.cond_recommendation}
+                          </p>
+                        )}
+                      </div>
+                    )}
+                  </div>
+                )}
+              </div>
+            );
+          })
+        )}
+      </div>
+    </section>
+  );
+}

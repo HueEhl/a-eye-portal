@@ -1,0 +1,47 @@
+@import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap');
+@import "tailwindcss";
+
+@theme {
+  /* Brand palette — sampled directly from the A-Eye logo: the teal
+     sphere/crescent and its glowing gold star. */
+  --color-ink-950: #04211e;
+  --color-ink-900: #0b3d38;
+  --color-ink-700: #0f5c56;
+  --color-ink-500: #1a8378;
+  --color-slate-600: #4f6b68;
+  --color-slate-400: #7d9794;
+
+  --color-paper-100: #f7faf9;
+  --color-paper-200: #edf3f1;
+  --color-paper-300: #dbe6e3;
+
+  --color-amber-600: #b6912e;
+  --color-amber-500: #e8c158;
+  --color-amber-300: #fde9a8;
+
+  /* Kept distinct from the new teal brand color so status colors don't
+     visually collide with it. */
+  --color-sage-600: #3f7a52;
+  --color-sage-500: #55a06d;
+
+  --color-rust-600: #a03f30;
+  --color-rust-500: #c1503d;
+
+  --font-display: 'Space Grotesk', ui-sans-serif, system-ui, sans-serif;
+  --font-sans: 'Inter', ui-sans-serif, system-ui, sans-serif;
+}
+
+body {
+  font-family: var(--font-sans);
+  background-color: var(--color-paper-100);
+  color: var(--color-ink-900);
+}
+
+/* Respect reduced-motion preferences */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
