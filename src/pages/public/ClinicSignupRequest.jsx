@@ -1,13 +1,3 @@
-// src/pages/public/ClinicSignupRequest.jsx
-//
-// Public route (no login) at /clinic-signup. A clinic fills this out to
-// request joining the network. This creates a clinics doc with
-// clin_status: "pending" and NO login account attached yet — Admin
-// reviews it in the Admin portal, and after approving, Admin manually
-// creates the actual Firebase Auth login (in the Firebase Console) and
-// links it by adding this clinics doc's ID as clin_id on the new
-// users/{uid} doc. See EnrollmentRequests.jsx for that side.
-
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { collection, addDoc, serverTimestamp, query, where, getDocs } from 'firebase/firestore';

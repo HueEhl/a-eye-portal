@@ -1,9 +1,3 @@
-// src/pages/Login.jsx
-//
-// One login form for both Clinic and Admin users. After Firebase Auth
-// confirms the email/password, we read the `role` field from that user's
-// Firestore doc (users/{uid}) and send them to /clinic or /admin.
-
 import { useState } from 'react';
 import { useNavigate, useLocation, Link } from 'react-router-dom';
 import { signInWithEmailAndPassword } from 'firebase/auth';
@@ -70,14 +64,13 @@ export default function Login() {
     }
   }
 
-  // If ProtectedRoute redirected here, it may have passed along why.
   const redirectReason = location.state?.reason;
 
   return (
     <div className="min-h-screen bg-paper-100 flex flex-col md:flex-row">
-      {/* Brand panel */}
+      {/* */}
       <div className="relative md:w-[42%] bg-gradient-to-br from-ink-900 via-ink-900 to-ink-700 text-paper-100 flex flex-col justify-between overflow-hidden px-8 py-10 md:px-14 md:py-16">
-        {/* Soft glow behind the logo, echoing the star's own glow */}
+        {/*  */}
         <div
           aria-hidden="true"
           className="pointer-events-none absolute -right-20 -top-20 h-72 w-72 rounded-full bg-amber-500/20 blur-3xl md:-right-10 md:-top-10"
@@ -110,7 +103,7 @@ export default function Login() {
         </div>
       </div>
 
-      {/* Form panel */}
+      {/*  */}
       <div className="flex flex-1 items-center justify-center px-6 py-12 md:px-12">
         <div className="w-full max-w-sm">
           <h2 className="font-display text-2xl text-ink-900">Sign in</h2>

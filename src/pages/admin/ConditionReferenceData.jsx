@@ -1,34 +1,10 @@
-// src/pages/admin/ConditionReferenceData.jsx
-//
-// Lets Admin edit the reference text shown for each of the app's three
-// fixed conditions (mature cataract, conjunctivitis, scleral icterus).
-// There is deliberately NO "add condition" button — the three-condition
-// scope is fixed by the AI model, so this screen only edits existing
-// docs, never creates or deletes them.
-//
-// Matches your manuscript's Condition entity (Table 9, p.81): cond_id,
-// cond_name, cond_description. One doc per condition, doc ID matching
-// the values your Android app writes to screenings.scr_condition.
-//
-// cond_recommendation isn't in your Data Dictionary's table itself, but
-// the table's own description text mentions "general care
-// recommendations" — this looks like a row your table is missing
-// rather than a feature to leave out. Worth adding it to your data
-// dictionary table for consistency.
-//
-// Dropped: I originally added a cond_urgencyLevel field here, but it
-// doesn't correspond to anything in your manuscript, and it risked
-// confusing readers against the real per-scan urgency
-// (screenings.scr_urgencyLevel), which is what actually matters for a
-// given user. Removed.
-
 import { useEffect, useState } from 'react';
 import { collection, onSnapshot, doc, updateDoc } from 'firebase/firestore';
 import { db } from '../../firebase';
 
 export default function ConditionReferenceData() {
   const [conditions, setConditions] = useState([]);
-  const [drafts, setDrafts] = useState({}); // id -> edited field values
+  const [drafts, setDrafts] = useState({});
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [savingId, setSavingId] = useState(null);
@@ -40,8 +16,6 @@ export default function ConditionReferenceData() {
       (snapshot) => {
         const rows = snapshot.docs.map((d) => ({ id: d.id, ...d.data() }));
         setConditions(rows);
-        // Seed drafts for any condition we don't already have local edits for,
-        // so typing in one field doesn't get clobbered by live updates to another.
         setDrafts((prev) => {
           const next = { ...prev };
           rows.forEach((c) => {

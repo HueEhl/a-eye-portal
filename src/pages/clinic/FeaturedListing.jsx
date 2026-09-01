@@ -1,17 +1,3 @@
-// src/pages/clinic/FeaturedListing.jsx
-//
-// Lets a clinic request featured-listing status, and shows where the
-// request stands. All Admin approves/fee-tracking logic lives in
-// FeaturedListingRequests.jsx (Admin side) — this component only ever
-// reads clin_featuredStatus / clin_featuredFeeOwed / clin_featuredFeeStatus
-// and, once, writes clin_featuredStatus: "requested".
-//
-// ASSUMPTION — flagged for you to confirm against the manuscript: this
-// whole featured-listing flow (request → Admin approves → flat fee
-// owed → Admin marks paid) is my best guess at the intended design,
-// since it wasn't specified beyond "clinics pay an optional featured-
-// listing fee." Tell me if the real flow differs and I'll rebuild this.
-
 import { useEffect, useState } from 'react';
 import { doc, onSnapshot, updateDoc } from 'firebase/firestore';
 import { db } from '../../firebase';

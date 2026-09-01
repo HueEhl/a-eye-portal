@@ -1,10 +1,3 @@
-// src/App.jsx
-//
-// Each dashboard is now a parent route (ClinicDashboard / AdminDashboard
-// render the sidebar shell via DashboardLayout) with individual section
-// pages nested underneath as children. The parent's <Outlet /> renders
-// whichever child route matches — see components/DashboardLayout.jsx.
-
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { AuthProvider } from './context/AuthContext';
 import ProtectedRoute from './components/ProtectedRoute';
@@ -68,11 +61,10 @@ export default function App() {
             <Route path="featured" element={<FeaturedListingRequests />} />
           </Route>
 
-          {/* Root URL sends people to login, which will redirect further
-              if they're already signed in */}
+          {/* */}
           <Route path="/" element={<Login />} />
 
-          {/* Any other unknown URL gets a real 404, not a silent redirect */}
+          {/* */}
           <Route path="*" element={<NotFound />} />
         </Routes>
       </AuthProvider>

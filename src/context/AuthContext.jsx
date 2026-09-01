@@ -1,16 +1,3 @@
-// src/context/AuthContext.jsx
-//
-// Wraps the whole app. Keeps track of:
-//   - currentUser: the Firebase Auth user object (or null if logged out)
-//   - role: "clinic" or "admin", read from that user's Firestore doc
-//   - loading: true while we're still checking auth state on page load
-//
-// Assumption (matches the usual pattern on the Android side): each user's
-// Firestore document lives at  users/{uid}  — i.e. the document ID is the
-// same as the Firebase Auth UID. If your Android app instead stores the
-// UID as a *field* inside auto-ID documents, tell me and I'll adjust the
-// lookup in fetchRole() below to a query instead of a direct doc() get.
-
 import { createContext, useContext, useEffect, useState } from 'react';
 import { onAuthStateChanged, signOut } from 'firebase/auth';
 import { doc, getDoc } from 'firebase/firestore';
@@ -33,11 +20,6 @@ export function AuthProvider({ children }) {
 
       if (user) {
         try {
-          // Force the auth token to be fully attached before anything
-          // (like a real-time Firestore listener) tries to use it —
-          // otherwise the very first request after login can race
-          // ahead of the token and get a one-time, self-recovering
-          // "permission denied" that's really just a timing issue.
           await user.getIdToken();
 
           const userDocRef = doc(db, 'users', user.uid);
@@ -46,7 +28,6 @@ export function AuthProvider({ children }) {
           if (userDocSnap.exists()) {
             setRole(userDocSnap.data().role ?? null);
           } else {
-            // Auth account exists but there's no matching Firestore profile.
             setRole(null);
           }
         } catch (err) {

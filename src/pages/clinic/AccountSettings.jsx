@@ -1,15 +1,3 @@
-// src/pages/clinic/AccountSettings.jsx
-//
-// Lets the logged-in clinic change their LOGIN email/password (Firebase
-// Auth credentials) — separate from their business info in
-// ClinicProfile.jsx. Firebase requires a "recent login" for both of
-// these sensitive changes, so both forms ask for the current password
-// to re-authenticate first, right before making the change.
-//
-// If the login email changes, this also updates clin_loginEmail on
-// clinics/{clinId} so Admin's Enrollment screen (which displays that
-// field) stays accurate.
-
 import { useState } from 'react';
 import { doc, updateDoc } from 'firebase/firestore';
 import {

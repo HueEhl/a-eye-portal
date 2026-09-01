@@ -1,25 +1,3 @@
-// src/pages/admin/EnrollmentRequests.jsx
-//
-// Lists clinics collection docs by clin_status (pending / approved /
-// deactivated / rejected) and lets Admin approve, reject, edit an
-// approved clinic's business details, or deactivate/reactivate one.
-//
-// For approved clinics that don't have a login yet, Admin can create
-// one right here — email + temporary password — using a separate,
-// isolated Firebase connection (see src/firebaseSecondary.js) so it
-// doesn't log the Admin out of their own session. This also creates
-// the matching users/{uid} doc with role: "clinic" and clin_id set to
-// this clinic's ID.
-//
-// DEACTIVATION: sets clin_status to "deactivated" — a new status value
-// not in your original enrollment scope. The clinic's login account
-// still exists and isn't touched; ClinicDashboard.jsx checks this
-// status and blocks access with a message instead of showing the
-// dashboard. Deactivating does NOT currently stop the clinic's already-
-// published open dates from being bookable in the mobile app — that
-// enforcement would need to live in the booking flow itself, and isn't
-// built. Worth deciding whether that matters for your scope.
-
 import { useEffect, useState } from 'react';
 import { collection, query, where, orderBy, onSnapshot, doc, updateDoc, setDoc } from 'firebase/firestore';
 import { createUserWithEmailAndPassword, signOut } from 'firebase/auth';
@@ -35,11 +13,11 @@ export default function EnrollmentRequests() {
   const [error, setError] = useState('');
   const [activeTab, setActiveTab] = useState('pending');
   const [updatingId, setUpdatingId] = useState(null);
-  const [accountForms, setAccountForms] = useState({}); // clinicId -> { email, password }
+  const [accountForms, setAccountForms] = useState({});
   const [creatingId, setCreatingId] = useState(null);
-  const [accountErrors, setAccountErrors] = useState({}); // clinicId -> error message
-  const [editingId, setEditingId] = useState(null); // clinic whose business info is being edited
-  const [editDrafts, setEditDrafts] = useState({}); // clinicId -> { clin_name, clin_address, clin_contactNum, clin_contactEmail }
+  const [accountErrors, setAccountErrors] = useState({});
+  const [editingId, setEditingId] = useState(null);
+  const [editDrafts, setEditDrafts] = useState({});
   const [savingEditId, setSavingEditId] = useState(null);
 
   useEffect(() => {
@@ -113,9 +91,6 @@ export default function EnrollmentRequests() {
         clin_loginEmail: email.trim(),
       });
 
-      // Sign the secondary connection back out — it briefly logged in
-      // as the new clinic account to create it, and we don't want that
-      // session left active.
       await signOut(secondaryAuth);
     } catch (err) {
       console.error(err);

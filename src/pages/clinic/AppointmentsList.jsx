@@ -1,46 +1,9 @@
-// src/pages/clinic/AppointmentsList.jsx
-//
-// Shows this clinic's appointments and lets them mark each one
-// Completed / No-show / Cancelled. There's no "confirm" action here —
-// the appointment already exists the moment a patient books it; this
-// screen is purely for recording what actually happened.
-//
-// STATUS VALUES — aligned to what Android actually writes: 'booked'
-// (initial), 'completed', 'no-show', 'cancelled', all lowercase. The
-// manuscript's own Data Dictionary and prose disagree with each other
-// here (the table lists 'cancelled'/'completed'/'no-show' with no
-// initial state at all; the prose paragraph next to it says
-// 'booked'/'completed'/'cancelled' with no no-show) — worth reconciling
-// in the manuscript. This code follows the real Firestore data Android
-// writes, plus keeps no-show since a clinic needs to distinguish it
-// from a cancellation.
-//
-// Commission is no longer tracked here — per the manuscript's actual
-// Payment entity (pay_id, clin_id, appt_id, pay_amt, pay_date), a
-// payment record represents a SETTLED commission for one specific
-// appointment, not an accumulating balance. Admin's Reports screen
-// (CommissionReports.jsx) now owns all of that.
-//
-// clin_id comes from users/{uid}.clin_id (see src/hooks/useClinicId.js),
-// same as AvailabilityManager.jsx.
-//
-// ASSUMPTION: to show a patient's name instead of a raw usr_id, this
-// looks up users/{usr_id} and tries a few common field names (usr_name,
-// name, fullName). Tell me the real field and I'll simplify this to
-// just that one.
-//
-// ASSUMPTION: each appointment doc has a scr_id field (per the
-// manuscript's Appointment entity, Table 15) pointing at the screening
-// that led to the booking. If an appointment doesn't have one, "View
-// screening result" shows a graceful "not linked" message.
-
 import { useEffect, useState } from 'react';
 import { collection, query, where, orderBy, onSnapshot, doc, updateDoc, getDoc } from 'firebase/firestore';
 import { db } from '../../firebase';
 import { useClinicId } from '../../hooks/useClinicId';
 import { formatTimestamp, formatDateString } from '../../utils/formatDate';
 
-// value = what's stored in Firestore, label = what the clinic sees
 const STATUS_META = [
   { value: 'booked', label: 'Upcoming' },
   { value: 'completed', label: 'Completed' },
@@ -63,16 +26,14 @@ export default function AppointmentsList() {
   const { clinId, loading: loadingClinId, error: clinIdError } = useClinicId();
 
   const [appointments, setAppointments] = useState([]);
-  const [patientNames, setPatientNames] = useState({}); // usr_id -> display name
+  const [patientNames, setPatientNames] = useState({});
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [activeTab, setActiveTab] = useState('booked');
   const [updatingId, setUpdatingId] = useState(null);
   const [expandedApptId, setExpandedApptId] = useState(null);
-  const [screeningCache, setScreeningCache] = useState({}); // apptId -> data | 'loading' | 'not-linked' | 'error'
+  const [screeningCache, setScreeningCache] = useState({});
 
-  // Live-updates: new bookings from the mobile app show up here without
-  // needing to refresh the page.
   useEffect(() => {
     if (!clinId) return;
 
@@ -99,7 +60,6 @@ export default function AppointmentsList() {
     return unsubscribe;
   }, [clinId]);
 
-  // Fetch display names for any patients we haven't looked up yet.
   useEffect(() => {
     const missingIds = [...new Set(appointments.map((a) => a.usr_id))].filter(
       (id) => id && !(id in patientNames)
@@ -117,7 +77,6 @@ export default function AppointmentsList() {
         setPatientNames((prev) => ({ ...prev, [usrId]: usrId }));
       }
     });
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [appointments]);
 
   async function handleSetStatus(appointmentId, status) {
@@ -143,7 +102,7 @@ export default function AppointmentsList() {
     }
     setExpandedApptId(apptId);
 
-    if (screeningCache[apptId]) return; // already fetched
+    if (screeningCache[apptId]) return;
 
     if (!appt.scr_id) {
       setScreeningCache((prev) => ({ ...prev, [apptId]: 'not-linked' }));

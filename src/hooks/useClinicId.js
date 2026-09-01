@@ -1,10 +1,3 @@
-// src/hooks/useClinicId.js
-//
-// A logged-in clinic user's users/{uid} doc has a clin_id field pointing
-// at their real profile in the clinics collection (clinics/{clin_id}).
-// This hook fetches that once and hands back the clin_id so pages don't
-// each duplicate this lookup.
-
 import { useEffect, useState } from 'react';
 import { doc, getDoc } from 'firebase/firestore';
 import { db } from '../firebase';

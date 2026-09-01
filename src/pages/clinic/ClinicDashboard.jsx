@@ -1,12 +1,3 @@
-// src/pages/clinic/ClinicDashboard.jsx
-//
-// The Clinic portal's layout: sidebar navigation (via DashboardLayout)
-// plus the deactivation gate. If Admin has deactivated this clinic
-// (clinics/{clinId}.clin_status == "deactivated"), this blocks the
-// whole portal — none of the nested /clinic/* routes render — and
-// shows a message instead. The login itself is untouched; only what
-// they see after logging in is gated.
-
 import { useEffect, useState } from 'react';
 import { doc, onSnapshot } from 'firebase/firestore';
 import { db } from '../../firebase';

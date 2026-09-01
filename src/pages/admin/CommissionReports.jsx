@@ -1,18 +1,3 @@
-// src/pages/admin/CommissionReports.jsx
-//
-// Admin's aggregated-only view, per the privacy-protective scope: total
-// screenings (app-wide — screenings aren't linked to a clinic, so this
-// is one overall number, not per-clinic), total completed appointments
-// per clinic, and total commission owed per clinic with a Mark as Paid
-// action. Never touches individual screening images, per-user
-// appointment details, or individual payment records.
-//
-// Commission amounts are read from commission_billing, not recomputed
-// here — AppointmentsList.jsx (clinic side) is the only place that adds
-// to bill_amountOwed, when a clinic marks an appointment Completed.
-// Marking Paid here just closes out the open period; the next
-// completed appointment for that clinic starts a fresh one.
-
 import { useEffect, useState } from 'react';
 import { collection, query, where, onSnapshot, doc, updateDoc, serverTimestamp, getDocs } from 'firebase/firestore';
 import { db } from '../../firebase';
@@ -58,9 +43,6 @@ export default function CommissionReports() {
       }
     );
 
-    // One-time count — screenings aren't tied to a clinic, so this is
-    // just a single app-wide total, not something we filter or listen
-    // to live.
     getDocs(collection(db, 'screenings'))
       .then((snap) => setTotalScreenings(snap.size))
       .catch((err) => {
@@ -89,8 +71,6 @@ export default function CommissionReports() {
       setUpdatingClinId(null);
     }
   }
-
-  // --- Derived, per-clinic numbers ---
 
   const completedCountByClinic = appointments.reduce((acc, appt) => {
     acc[appt.clin_id] = (acc[appt.clin_id] ?? 0) + 1;

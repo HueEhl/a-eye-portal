@@ -1,31 +1,3 @@
-// src/pages/clinic/AvailabilityManager.jsx
-//
-// Lets the clinic publish which dates they're open for walk-in
-// screenings, and how many slots each date has. Writes to
-// clinics/{clin_id}.clin_availDates (the mobile app reads this same
-// array to show a user which dates they can pick) and the new
-// clin_slotCapacity map (date string -> max slots).
-//
-// clin_id comes from users/{uid}.clin_id (see src/hooks/useClinicId.js)
-// rather than assuming the clinic doc ID equals the login UID — this
-// lets a clinic profile exist (as a pending application) before any
-// login account does.
-//
-// SLOT CAPACITY — new, not in your manuscript yet. clin_slotCapacity is
-// a map: { "2026-08-24": 10, ... }. "Booked" count for each date is
-// computed live from this clinic's real appointments (excluding
-// cancelled ones, since a cancelled slot should free back up).
-//
-// IMPORTANT: this screen only tracks and DISPLAYS capacity — it cannot
-// by itself stop a patient from booking past it. The mobile app's
-// booking flow needs to check remaining slots before creating an
-// appointment; that enforcement isn't built yet and isn't something
-// this file can do on its own.
-//
-// ASSUMPTION: clin_availDates holds plain "YYYY-MM-DD" strings rather
-// than Firestore Timestamps — confirmed correct, matches the
-// manuscript's DATE type for appt_date and the same pattern here.
-
 import { useEffect, useState } from 'react';
 import {
   doc,
@@ -49,13 +21,13 @@ export default function AvailabilityManager() {
   const { clinId, loading: loadingClinId, error: clinIdError } = useClinicId();
 
   const [dates, setDates] = useState([]);
-  const [slotCapacity, setSlotCapacity] = useState({}); // date -> max slots
-  const [bookedCounts, setBookedCounts] = useState({}); // date -> count of active appointments
+  const [slotCapacity, setSlotCapacity] = useState({});
+  const [bookedCounts, setBookedCounts] = useState({});
   const [loading, setLoading] = useState(true);
   const [newDate, setNewDate] = useState('');
   const [newSlots, setNewSlots] = useState(DEFAULT_SLOTS);
-  const [savingDate, setSavingDate] = useState(null); // which date is mid-request, for disabling its button
-  const [editingDate, setEditingDate] = useState(null); // date whose capacity is being edited inline
+  const [savingDate, setSavingDate] = useState(null);
+  const [editingDate, setEditingDate] = useState(null);
   const [editSlots, setEditSlots] = useState('');
   const [error, setError] = useState('');
 
@@ -86,9 +58,6 @@ export default function AvailabilityManager() {
     loadClinic();
   }, [clinId]);
 
-  // Live count of how many active (non-cancelled) appointments exist
-  // per date, so "booked / capacity" stays accurate as bookings come
-  // in from the mobile app.
   useEffect(() => {
     if (!clinId) return;
 

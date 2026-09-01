@@ -1,13 +1,3 @@
-// src/pages/clinic/ClinicProfile.jsx
-//
-// Lets a clinic view and edit their own business details — the same
-// fields collected on the public /clinic-signup form, editable here
-// after their account exists. This is separate from login credentials
-// (email/password) — see AccountSettings.jsx for that.
-//
-// clin_id comes from users/{uid}.clin_id (see src/hooks/useClinicId.js),
-// same pattern as AvailabilityManager.jsx and AppointmentsList.jsx.
-
 import { useEffect, useState } from 'react';
 import { doc, onSnapshot, updateDoc } from 'firebase/firestore';
 import { db } from '../../firebase';
@@ -26,7 +16,7 @@ export default function ClinicProfile() {
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
   const [error, setError] = useState('');
-  const [dirty, setDirty] = useState(false); // true once the person has typed something, so we don't clobber their edits with live updates
+  const [dirty, setDirty] = useState(false);
 
   useEffect(() => {
     if (!clinId) return;
@@ -45,7 +35,6 @@ export default function ClinicProfile() {
     });
 
     return unsubscribe;
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [clinId]);
 
   function handleChange(field, value) {

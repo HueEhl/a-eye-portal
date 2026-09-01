@@ -1,12 +1,3 @@
-// src/components/DashboardLayout.jsx
-//
-// Shared shell for both Clinic and Admin portals: a sidebar of section
-// links (collapses to a horizontal scroll bar on mobile) plus a header
-// showing who's logged in and a sign-out button. The actual section
-// content renders via <Outlet /> based on the current nested route —
-// see App.jsx for how /clinic/* and /admin/* routes are nested under
-// this layout.
-
 import { NavLink, Outlet } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 
@@ -52,7 +43,7 @@ export default function DashboardLayout({ portalLabel, navItems }) {
         </div>
       </aside>
 
-      {/* Mobile-only top bar (sidebar's own sign-out block is hidden below md) */}
+      {/*mobile-only top bar(sidebar's own sign-out block is hidden below md)*/}
       <div className="flex items-center justify-between border-b border-paper-300 bg-white px-6 py-3 md:hidden">
         <span className="truncate font-sans text-xs text-slate-600">{currentUser?.email}</span>
         <button
@@ -63,7 +54,7 @@ export default function DashboardLayout({ portalLabel, navItems }) {
         </button>
       </div>
 
-      {/* Active section renders here */}
+      {/* dirim reder ang active section*/}
       <main className="flex-1 px-6 py-8 md:px-10 md:py-10">
         <div className="mx-auto max-w-3xl">
           <Outlet />

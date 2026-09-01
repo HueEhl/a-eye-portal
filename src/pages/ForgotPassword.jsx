@@ -1,10 +1,3 @@
-// src/pages/ForgotPassword.jsx
-//
-// Public route at /forgot-password. Since there's no self-service
-// sign-up, this is the one self-service action clinics/admins get:
-// resetting a forgotten password via Firebase Auth's built-in email
-// flow. No custom email server needed — Firebase sends the email.
-
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { sendPasswordResetEmail } from 'firebase/auth';
@@ -26,7 +19,6 @@ export default function ForgotPassword() {
       setSent(true);
     } catch (err) {
       console.error(err);
-      // Deliberately vague — don't reveal whether an email is registered.
       setSent(true);
     } finally {
       setSubmitting(false);

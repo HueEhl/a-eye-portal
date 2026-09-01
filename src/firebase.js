@@ -1,13 +1,3 @@
-// src/firebase.js
-//
-// This connects the web portal to the SAME Firebase project the Android
-// app already uses. Do not create a new Firebase project — grab the web
-// config from the existing one (Firebase Console > Project Settings >
-// General > "Your apps" > Web app).
-//
-// The actual values live in a local .env file (see .env.example) so you
-// never commit real keys to git.
-
 import { initializeApp } from 'firebase/app';
 import { getAuth } from 'firebase/auth';
 import { getFirestore } from 'firebase/firestore';

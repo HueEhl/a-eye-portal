@@ -1,21 +1,3 @@
-// src/pages/clinic/ClinicFeedback.jsx
-//
-// Lets a clinic submit general app feedback from the web portal.
-// Matches the manuscript's Feedback entity (Table 13) exactly:
-//   feed_id (auto), user_id (FK -> users), appt_id (FK -> appointments,
-//   nullable), feed_type ('consultation' | 'app'), feed_rating
-//   (nullable, only meaningful for 'consultation'), feed_message,
-//   feed_date.
-//
-// There's no clin_id anywhere in this entity — the schema only ever
-// references "the user who submitted it." A clinic's own login account
-// already has a users/{uid} doc (role: "clinic"), so this just uses
-// that same UID as user_id. No schema change needed.
-//
-// This is always feed_type: "app" with no rating attached, since a
-// clinic reviewing itself doesn't make sense — rating is for a
-// patient's post-consultation review, which lives on the mobile side.
-
 import { useState } from 'react';
 import { collection, addDoc, serverTimestamp } from 'firebase/firestore';
 import { db } from '../../firebase';

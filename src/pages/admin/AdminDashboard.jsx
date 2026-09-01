@@ -1,9 +1,3 @@
-// src/pages/admin/AdminDashboard.jsx
-//
-// The Admin portal's layout: just sidebar navigation via
-// DashboardLayout. No deactivation gate needed here — that's a
-// clinic-only concept.
-
 import DashboardLayout from '../../components/DashboardLayout';
 
 const NAV_ITEMS = [

@@ -1,14 +1,3 @@
-// src/pages/admin/FeaturedListingRequests.jsx
-//
-// Admin reviews clin_featuredStatus == "requested" clinics, approves
-// (sets a flat fee owed) or denies them, and marks the fee Paid once
-// settled — same Owed/Paid pattern as commission billing, but tracked
-// directly on the clinics doc rather than a separate collection, since
-// it's a one-time flat fee rather than a recurring accumulating total.
-//
-// FEATURED_LISTING_FEE — confirmed with Ayn: ₱300, roughly equivalent
-// to the commission from 6 completed appointments.
-
 import { useEffect, useState } from 'react';
 import { collection, query, where, onSnapshot, doc, updateDoc } from 'firebase/firestore';
 import { db } from '../../firebase';
