@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { collection, addDoc, serverTimestamp, query, where, getDocs } from 'firebase/firestore';
 import { db } from '../../firebase';
+import { geocodeAddress } from '../../utils/geocode';
 
 export default function ClinicSignupRequest() {
   const [form, setForm] = useState({
@@ -42,8 +43,11 @@ export default function ClinicSignupRequest() {
         return;
       }
 
+      const coords = await geocodeAddress(form.clin_address);
+
       await addDoc(collection(db, 'clinics'), {
         ...form,
+        ...(coords || {}),
         clin_availDates: [],
         clin_status: 'pending',
         clin_appliedDate: serverTimestamp(),

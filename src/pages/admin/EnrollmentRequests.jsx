@@ -4,6 +4,7 @@ import { createUserWithEmailAndPassword, signOut } from 'firebase/auth';
 import { db } from '../../firebase';
 import { secondaryAuth } from '../../firebaseSecondary';
 import { formatTimestamp } from '../../utils/formatDate';
+import { geocodeAddress, wait } from '../../utils/geocode';
 
 const TABS = ['pending', 'approved', 'deactivated', 'rejected'];
 
@@ -16,9 +17,11 @@ export default function EnrollmentRequests() {
   const [accountForms, setAccountForms] = useState({});
   const [creatingId, setCreatingId] = useState(null);
   const [accountErrors, setAccountErrors] = useState({});
-  const [editingId, setEditingId] = useState(null);
-  const [editDrafts, setEditDrafts] = useState({});
+  const [editingId, setEditingId] = useState(null); // clinic whose business info is being edited
+  const [editDrafts, setEditDrafts] = useState({}); // clinicId -> { clin_name, clin_address, clin_contactNum, clin_contactEmail }
   const [savingEditId, setSavingEditId] = useState(null);
+  const [backfilling, setBackfilling] = useState(false);
+  const [backfillStatus, setBackfillStatus] = useState('');
 
   useEffect(() => {
     const clinicsQuery = query(
@@ -84,6 +87,7 @@ export default function EnrollmentRequests() {
       await setDoc(doc(db, 'users', newUid), {
         role: 'clinic',
         clin_id: clinicId,
+        mustChangePassword: true,
       });
 
       await updateDoc(doc(db, 'clinics', clinicId), {
@@ -128,7 +132,11 @@ export default function EnrollmentRequests() {
     setSavingEditId(clinicId);
     setError('');
     try {
-      await updateDoc(doc(db, 'clinics', clinicId), editDrafts[clinicId]);
+      const original = clinics.find((c) => c.id === clinicId);
+      const addressChanged = editDrafts[clinicId].clin_address !== original?.clin_address;
+      const coords = addressChanged ? await geocodeAddress(editDrafts[clinicId].clin_address) : null;
+
+      await updateDoc(doc(db, 'clinics', clinicId), { ...editDrafts[clinicId], ...(coords || {}) });
       setEditingId(null);
     } catch (err) {
       console.error(err);
@@ -136,6 +144,36 @@ export default function EnrollmentRequests() {
     } finally {
       setSavingEditId(null);
     }
+  }
+
+  // One-time backfill for clinics that existed before coordinates were
+  // tracked. Deliberately single-threaded with a 1.1s pause between
+  // each request — Nominatim's usage policy allows a smaller one-time
+  // bulk task like this, but only run one at a time with caching (each
+  // result is written to Firestore immediately, so a re-run skips
+  // anything already done).
+  async function handleBackfillCoordinates() {
+    setBackfilling(true);
+    const missing = clinics.filter(
+      (c) =>
+        (c.clin_status === 'approved' || c.clin_status === 'deactivated') &&
+        c.clin_address &&
+        (c.clin_latitude == null || c.clin_longitude == null)
+    );
+
+    let done = 0;
+    for (const clinic of missing) {
+      const coords = await geocodeAddress(clinic.clin_address);
+      if (coords) {
+        await updateDoc(doc(db, 'clinics', clinic.id), coords);
+      }
+      done += 1;
+      setBackfillStatus(`Geocoded ${done} of ${missing.length}…`);
+      await wait(1100);
+    }
+
+    setBackfillStatus(missing.length === 0 ? 'Nothing to backfill.' : `Done — ${done} clinic(s) processed.`);
+    setBackfilling(false);
   }
 
   const visible = clinics.filter((c) => c.clin_status === activeTab);
@@ -148,6 +186,17 @@ export default function EnrollmentRequests() {
         Review clinics applying to join. Approving here does not create
         their login — see the note below.
       </p>
+
+      <div className="mt-3 flex items-center gap-3">
+        <button
+          onClick={handleBackfillCoordinates}
+          disabled={backfilling}
+          className="rounded-lg border border-paper-300 px-3 py-1.5 font-sans text-xs font-medium text-ink-900 hover:bg-paper-100 disabled:opacity-50"
+        >
+          {backfilling ? 'Backfilling…' : 'Backfill missing coordinates'}
+        </button>
+        {backfillStatus && <span className="font-sans text-xs text-slate-600">{backfillStatus}</span>}
+      </div>
 
       <div className="mt-5 flex gap-1 border-b border-paper-300">
         {TABS.map((tab) => {
@@ -213,10 +262,14 @@ export default function EnrollmentRequests() {
                         />
                         <input
                           type="email"
-                          value={draft.clin_contactEmail}
-                          onChange={(e) => handleEditFieldChange(clinic.id, 'clin_contactEmail', e.target.value)}
-                          placeholder="Contact email"
-                          className="w-full rounded-lg border border-paper-300 bg-white px-3 py-1.5 font-sans text-sm text-ink-900 outline-none focus:border-ink-500 focus:ring-2 focus:ring-ink-500/20"
+                          placeholder="Login email"
+                          value={
+                            accountForms[clinic.id]?.email !== undefined
+                              ? accountForms[clinic.id].email
+                              : clinic.clin_contactEmail || ''
+                          }
+                          onChange={(e) => handleAccountFieldChange(clinic.id, 'email', e.target.value)}
+                          className="rounded-lg border border-paper-300 bg-white px-3 py-1.5 font-sans text-xs text-ink-900 outline-none focus:border-ink-500 focus:ring-2 focus:ring-ink-500/20"
                         />
                       </div>
                       <div className="flex gap-2">

@@ -1,9 +1,25 @@
+// src/pages/clinic/ClinicDashboard.jsx
+//
+// The Clinic portal's layout: sidebar navigation (via DashboardLayout),
+// the deactivation gate, and the forced-password-change gate.
+//
+// If Admin has deactivated this clinic (clinics/{clinId}.clin_status ==
+// "deactivated"), this blocks the whole portal and shows a message
+// instead. Checked first — a deactivated account shouldn't be able to
+// do anything, including changing its password.
+//
+// If users/{uid}.mustChangePassword is true — set by Admin at account
+// creation, since every clinic starts on a temporary password Admin
+// typed in — this shows ForcedPasswordChange instead of the normal
+// dashboard, until a real password is set.
+
 import { useEffect, useState } from 'react';
 import { doc, onSnapshot } from 'firebase/firestore';
 import { db } from '../../firebase';
 import { useAuth } from '../../context/AuthContext';
 import { useClinicId } from '../../hooks/useClinicId';
 import DashboardLayout from '../../components/DashboardLayout';
+import ForcedPasswordChange from './ForcedPasswordChange';
 
 const NAV_ITEMS = [
   { to: '/clinic/profile', label: 'Profile' },
@@ -15,9 +31,10 @@ const NAV_ITEMS = [
 ];
 
 export default function ClinicDashboard() {
-  const { logout } = useAuth();
+  const { currentUser, logout } = useAuth();
   const { clinId } = useClinicId();
   const [clinStatus, setClinStatus] = useState(null);
+  const [mustChangePassword, setMustChangePassword] = useState(false);
 
   useEffect(() => {
     if (!clinId) return;
@@ -26,6 +43,14 @@ export default function ClinicDashboard() {
     });
     return unsubscribe;
   }, [clinId]);
+
+  useEffect(() => {
+    if (!currentUser) return;
+    const unsubscribe = onSnapshot(doc(db, 'users', currentUser.uid), (snap) => {
+      setMustChangePassword(snap.data()?.mustChangePassword === true);
+    });
+    return unsubscribe;
+  }, [currentUser]);
 
   if (clinStatus === 'deactivated') {
     return (
@@ -45,6 +70,10 @@ export default function ClinicDashboard() {
         </div>
       </div>
     );
+  }
+
+  if (mustChangePassword) {
+    return <ForcedPasswordChange />;
   }
 
   return <DashboardLayout portalLabel="Clinic Portal" navItems={NAV_ITEMS} />;

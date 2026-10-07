@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { doc, onSnapshot, updateDoc } from 'firebase/firestore';
 import { db } from '../../firebase';
 import { useClinicId } from '../../hooks/useClinicId';
+import { geocodeAddress } from '../../utils/geocode';
 
 export default function ClinicProfile() {
   const { clinId, loading: loadingClinId, error: clinIdError } = useClinicId();
@@ -16,14 +17,16 @@ export default function ClinicProfile() {
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
   const [error, setError] = useState('');
-  const [dirty, setDirty] = useState(false);
+  const [dirty, setDirty] = useState(false); // true once the person has typed something, so we don't clobber their edits with live updates
+  const [savedAddress, setSavedAddress] = useState(''); // the address as it actually is in Firestore, used to detect a real change
 
   useEffect(() => {
     if (!clinId) return;
 
     const unsubscribe = onSnapshot(doc(db, 'clinics', clinId), (snap) => {
+      const data = snap.data();
+      setSavedAddress(data?.clin_address ?? '');
       if (!dirty) {
-        const data = snap.data();
         setDraft({
           clin_name: data?.clin_name ?? '',
           clin_address: data?.clin_address ?? '',
@@ -47,7 +50,10 @@ export default function ClinicProfile() {
     setSaving(true);
     setError('');
     try {
-      await updateDoc(doc(db, 'clinics', clinId), draft);
+      const addressChanged = draft.clin_address !== savedAddress;
+      const coords = addressChanged ? await geocodeAddress(draft.clin_address) : null;
+
+      await updateDoc(doc(db, 'clinics', clinId), { ...draft, ...(coords || {}) });
       setDirty(false);
       setSaved(true);
       setTimeout(() => setSaved(false), 1500);
