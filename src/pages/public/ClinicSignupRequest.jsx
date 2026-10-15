@@ -1,8 +1,53 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { collection, addDoc, serverTimestamp, query, where, getDocs } from 'firebase/firestore';
+import { collection, doc, writeBatch, serverTimestamp, query, where, getDocs } from 'firebase/firestore';
 import { db } from '../../firebase';
 import { geocodeAddress } from '../../utils/geocode';
+
+const MAX_FILE_BYTES = 10 * 1024 * 1024; // raw photo size; it gets shrunk before saving
+const ALLOWED_TYPES = ['image/jpeg', 'image/png'];
+const MAX_DATA_CHARS = 600000; // keeps each document safely under Firestore's 1 MB limit
+
+function loadImage(file) {
+  return new Promise((resolve, reject) => {
+    const url = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = () => {
+      URL.revokeObjectURL(url);
+      resolve(img);
+    };
+    img.onerror = () => {
+      URL.revokeObjectURL(url);
+      reject(new Error('Could not read that image.'));
+    };
+    img.src = url;
+  });
+}
+
+// Shrinks the image until it fits, returns a JPEG data URL string
+async function compressImage(file) {
+  const img = await loadImage(file);
+  let maxDim = 1600;
+  let quality = 0.75;
+
+  for (let attempt = 0; attempt < 12; attempt++) {
+    const scale = Math.min(1, maxDim / Math.max(img.width, img.height));
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.round(img.width * scale);
+    canvas.height = Math.round(img.height * scale);
+    const ctx = canvas.getContext('2d');
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+
+    const dataUrl = canvas.toDataURL('image/jpeg', quality);
+    if (dataUrl.length <= MAX_DATA_CHARS) return dataUrl;
+
+    if (quality > 0.45) quality -= 0.1;
+    else maxDim = Math.round(maxDim * 0.8);
+  }
+  throw new Error('That image is too large to shrink.');
+}
 
 export default function ClinicSignupRequest() {
   const [form, setForm] = useState({
@@ -11,6 +56,7 @@ export default function ClinicSignupRequest() {
     clin_contactNum: '',
     clin_contactEmail: '',
   });
+  const [files, setFiles] = useState({ permit: null, prc: null, doh: null });
   const [submitting, setSubmitting] = useState(false);
   const [submitted, setSubmitted] = useState(false);
   const [error, setError] = useState('');
@@ -19,12 +65,33 @@ export default function ClinicSignupRequest() {
     setForm((prev) => ({ ...prev, [e.target.name]: e.target.value }));
   }
 
+    function handleFileChange(key, e) {
+    const file = e.target.files[0] ?? null;
+    if (file && !ALLOWED_TYPES.includes(file.type)) {
+      setError('Documents must be a JPG or PNG photo or scan.');
+      e.target.value = '';
+      return;
+    }
+    if (file && file.size > MAX_FILE_BYTES) {
+      setError('Each photo must be 10 MB or smaller.');
+      e.target.value = '';
+      return;
+    }
+    setError('');
+    setFiles((prev) => ({ ...prev, [key]: file }));
+  }
+
   async function handleSubmit(e) {
     e.preventDefault();
     setError('');
 
     if (!form.clin_name || !form.clin_address || !form.clin_contactNum || !form.clin_contactEmail) {
       setError('Please fill in every field.');
+      return;
+    }
+
+    if (!files.permit || !files.prc) {
+      setError("Please attach your Business Permit and the physician's PRC license.");
       return;
     }
 
@@ -45,13 +112,32 @@ export default function ClinicSignupRequest() {
 
       const coords = await geocodeAddress(form.clin_address);
 
-      await addDoc(collection(db, 'clinics'), {
+      const clinicRef = doc(collection(db, 'clinics'));
+      const clinicId = clinicRef.id;
+
+      const keys = Object.keys(files).filter((k) => files[k]);
+      const images = {};
+      for (const key of keys) {
+        images[key] = await compressImage(files[key]);
+      }
+
+      const batch = writeBatch(db);
+      batch.set(clinicRef, {
         ...form,
         ...(coords || {}),
+        clin_documents: keys,
         clin_availDates: [],
         clin_status: 'pending',
         clin_appliedDate: serverTimestamp(),
       });
+      keys.forEach((key) => {
+        batch.set(doc(db, 'clinics', clinicId, 'documents', key), {
+          doc_type: key,
+          doc_data: images[key],
+          doc_uploadedAt: serverTimestamp(),
+        });
+      });
+      await batch.commit();
       setSubmitted(true);
     } catch (err) {
       console.error(err);
@@ -147,6 +233,32 @@ export default function ClinicSignupRequest() {
               className="mt-1.5 w-full rounded-lg border border-paper-300 bg-white px-3.5 py-2.5 font-sans text-sm text-ink-900 outline-none focus:border-ink-500 focus:ring-2 focus:ring-ink-500/20"
               placeholder="Where we'll send your login details if approved"
             />
+          </div>
+
+          <div className="space-y-4 rounded-lg border border-paper-300 bg-paper-200 p-4">
+            <p className="font-sans text-xs text-slate-600">
+              Upload a clear photo or scan of each document to confirm your
+              clinic's eligibility. JPG or PNG, up to 10 MB each. We shrink
+              them automatically.
+            </p>
+            {[
+              { key: 'permit', label: "Mayor's / Business Permit (current year)", required: true },
+              { key: 'prc', label: "PRC license of the attending physician", required: true },
+              { key: 'doh', label: 'DOH License to Operate (if applicable)', required: false },
+            ].map(({ key, label, required }) => (
+              <div key={key}>
+                <label htmlFor={`doc_${key}`} className="block font-sans text-sm font-medium text-ink-900">
+                  {label} {required ? <span className="text-rust-600">*</span> : <span className="text-xs text-slate-400">(optional)</span>}
+                </label>
+                <input
+                  id={`doc_${key}`}
+                  type="file"
+                  accept=".jpg,.jpeg,.png"
+                  onChange={(e) => handleFileChange(key, e)}
+                  className="mt-1.5 block w-full font-sans text-xs text-slate-600 file:mr-3 file:rounded-lg file:border-0 file:bg-ink-900 file:px-3 file:py-1.5 file:font-sans file:text-xs file:font-semibold file:text-paper-100"
+                />
+              </div>
+            ))}
           </div>
 
           {error && (

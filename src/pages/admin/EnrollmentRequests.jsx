@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { collection, query, where, orderBy, onSnapshot, doc, updateDoc, setDoc } from 'firebase/firestore';
+import { collection, query, where, orderBy, onSnapshot, doc, updateDoc, setDoc, getDocs, deleteDoc } from 'firebase/firestore';
 import { createUserWithEmailAndPassword, signOut } from 'firebase/auth';
 import { db } from '../../firebase';
 import { secondaryAuth } from '../../firebaseSecondary';
@@ -7,6 +7,125 @@ import { formatTimestamp } from '../../utils/formatDate';
 import { geocodeAddress, wait } from '../../utils/geocode';
 
 const TABS = ['pending', 'approved', 'deactivated', 'rejected'];
+
+const REQUIRED_DOCS = ['permit', 'prc'];
+const DOC_ORDER = ['permit', 'prc', 'doh'];
+const DOC_LABELS = {
+  permit: "Business Permit",
+  prc: 'PRC License',
+  doh: 'DOH License to Operate',
+};
+
+function hasRequiredDocs(clinic) {
+  const keys = Array.isArray(clinic.clin_documents) ? clinic.clin_documents : [];
+  return REQUIRED_DOCS.every((k) => keys.includes(k));
+}
+
+function ApplicationDocuments({ clinic }) {
+  const [open, setOpen] = useState(false);
+  const [images, setImages] = useState(null);
+  const [loadingImages, setLoadingImages] = useState(false);
+  const [docError, setDocError] = useState('');
+  const [enlarged, setEnlarged] = useState(null);
+
+  const keys = Array.isArray(clinic.clin_documents) ? clinic.clin_documents : [];
+  const missingRequired = clinic.clin_status === 'pending' && !hasRequiredDocs(clinic);
+
+  async function handleToggle() {
+    if (open) {
+      setOpen(false);
+      return;
+    }
+    setOpen(true);
+    if (images) return;
+
+    setLoadingImages(true);
+    setDocError('');
+    try {
+      const snap = await getDocs(collection(db, 'clinics', clinic.id, 'documents'));
+      const loaded = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+      loaded.sort((a, b) => DOC_ORDER.indexOf(a.id) - DOC_ORDER.indexOf(b.id));
+      setImages(loaded);
+    } catch (err) {
+      console.error(err);
+      setDocError('Could not load the documents.');
+    } finally {
+      setLoadingImages(false);
+    }
+  }
+
+  return (
+    <div className="mt-3">
+      {keys.length === 0 ? (
+        <p className="font-sans text-xs text-slate-400">No documents on file for this clinic.</p>
+      ) : (
+        <button
+          type="button"
+          onClick={handleToggle}
+          className="rounded-lg border border-paper-300 px-3 py-1.5 font-sans text-xs font-medium text-ink-900 hover:bg-paper-100"
+        >
+          {open ? 'Hide documents' : `View documents (${keys.length})`}
+        </button>
+      )}
+
+      {missingRequired && (
+        <p className="mt-2 font-sans text-xs text-rust-600">
+          The Business Permit and PRC license are both required before this application can be approved.
+        </p>
+      )}
+
+      {open && (
+        <div className="mt-3">
+          {loadingImages && <p className="font-sans text-xs text-slate-600">Loading documents…</p>}
+          {docError && <p className="font-sans text-xs text-rust-600">{docError}</p>}
+          {images && (
+            <div className="flex flex-wrap gap-3">
+              {images.map((img) => (
+                <button
+                  key={img.id}
+                  type="button"
+                  onClick={() => setEnlarged(img)}
+                  className="text-left"
+                >
+                  <img
+                    src={img.doc_data}
+                    alt={DOC_LABELS[img.id] ?? img.id}
+                    className="h-28 w-auto rounded-lg border border-paper-300 object-cover transition hover:shadow-md"
+                  />
+                  <span className="mt-1 block font-sans text-xs text-slate-600">
+                    {DOC_LABELS[img.id] ?? img.id}
+                  </span>
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
+
+      {enlarged && (
+        <div
+          className="fixed inset-0 z-50 flex flex-col items-center justify-center bg-black/70 p-4"
+          onClick={() => setEnlarged(null)}
+        >
+          <p className="mb-2 font-sans text-sm font-semibold text-white">
+            {clinic.clin_name} — {DOC_LABELS[enlarged.id] ?? enlarged.id}
+          </p>
+          <img
+            src={enlarged.doc_data}
+            alt={DOC_LABELS[enlarged.id] ?? enlarged.id}
+            className="max-h-[80vh] max-w-full rounded-lg bg-white"
+          />
+          <button
+            type="button"
+            className="mt-3 rounded-lg bg-white px-4 py-1.5 font-sans text-xs font-semibold text-ink-900"
+          >
+            Close
+          </button>
+        </div>
+      )}
+    </div>
+  );
+}
 
 export default function EnrollmentRequests() {
   const [clinics, setClinics] = useState([]);
@@ -17,8 +136,8 @@ export default function EnrollmentRequests() {
   const [accountForms, setAccountForms] = useState({});
   const [creatingId, setCreatingId] = useState(null);
   const [accountErrors, setAccountErrors] = useState({});
-  const [editingId, setEditingId] = useState(null); // clinic whose business info is being edited
-  const [editDrafts, setEditDrafts] = useState({}); // clinicId -> { clin_name, clin_address, clin_contactNum, clin_contactEmail }
+  const [editingId, setEditingId] = useState(null);
+  const [editDrafts, setEditDrafts] = useState({});
   const [savingEditId, setSavingEditId] = useState(null);
   const [backfilling, setBackfilling] = useState(false);
   const [backfillStatus, setBackfillStatus] = useState('');
@@ -53,6 +172,30 @@ export default function EnrollmentRequests() {
     } catch (err) {
       console.error(err);
       setError('Could not update that request. Try again.');
+    } finally {
+      setUpdatingId(null);
+    }
+  }
+
+  async function handleDeleteClinic(clinic) {
+    const ok = window.confirm(
+      `Permanently delete "${clinic.clin_name}"? This removes the clinic, its documents and its login record. This cannot be undone.`
+    );
+    if (!ok) return;
+
+    setUpdatingId(clinic.id);
+    setError('');
+    try {
+      const docsSnap = await getDocs(collection(db, 'clinics', clinic.id, 'documents'));
+      await Promise.all(docsSnap.docs.map((d) => deleteDoc(d.ref)));
+
+      const usersSnap = await getDocs(query(collection(db, 'users'), where('clin_id', '==', clinic.id)));
+      await Promise.all(usersSnap.docs.map((d) => deleteDoc(d.ref)));
+
+      await deleteDoc(doc(db, 'clinics', clinic.id));
+    } catch (err) {
+      console.error(err);
+      setError('Could not delete that clinic. Try again.');
     } finally {
       setUpdatingId(null);
     }
@@ -146,12 +289,6 @@ export default function EnrollmentRequests() {
     }
   }
 
-  // One-time backfill for clinics that existed before coordinates were
-  // tracked. Deliberately single-threaded with a 1.1s pause between
-  // each request — Nominatim's usage policy allows a smaller one-time
-  // bulk task like this, but only run one at a time with caching (each
-  // result is written to Firestore immediately, so a re-run skips
-  // anything already done).
   async function handleBackfillCoordinates() {
     setBackfilling(true);
     const missing = clinics.filter(
@@ -305,8 +442,9 @@ export default function EnrollmentRequests() {
                     <div className="flex flex-wrap gap-2">
                       <button
                         onClick={() => handleDecision(clinic.id, 'approved')}
-                        disabled={updatingId === clinic.id}
-                        className="rounded-lg border border-sage-500/40 bg-sage-500/10 px-3 py-1.5 font-sans text-xs font-semibold text-sage-600 transition hover:bg-sage-500/20 disabled:opacity-50"
+                        disabled={updatingId === clinic.id || !hasRequiredDocs(clinic)}
+                        title={hasRequiredDocs(clinic) ? '' : 'Business Permit and PRC license required'}
+                        className="rounded-lg border border-sage-500/40 bg-sage-500/10 px-3 py-1.5 font-sans text-xs font-semibold text-sage-600 transition hover:bg-sage-500/20 disabled:cursor-not-allowed disabled:opacity-50"
                       >
                         Approve
                       </button>
@@ -349,6 +487,8 @@ export default function EnrollmentRequests() {
                   )}
                 </div>
 
+                <ApplicationDocuments clinic={clinic} />
+
                 {isManageable && (
                   <div className="mt-3 rounded-lg bg-paper-200 px-3 py-3">
                     {clinic.clin_accountCreated ? (
@@ -390,6 +530,20 @@ export default function EnrollmentRequests() {
                         )}
                       </>
                     )}
+                  </div>
+                )}
+
+                {/* Cleanly aligned footer action for destructive removal in Deactivated / Rejected tabs */}
+                {(activeTab === 'deactivated' || activeTab === 'rejected') && (
+                  <div className="mt-4 flex items-center justify-between border-t border-paper-300/60 pt-3">
+                    <span className="font-sans text-xs text-slate-400">Permanently remove records</span>
+                    <button
+                      onClick={() => handleDeleteClinic(clinic)}
+                      disabled={updatingId === clinic.id}
+                      className="rounded-lg border border-rust-500/30 bg-transparent px-3 py-1 font-sans text-xs font-medium text-rust-600 transition hover:bg-rust-500/10 disabled:opacity-50"
+                    >
+                      Delete permanently
+                    </button>
                   </div>
                 )}
               </div>

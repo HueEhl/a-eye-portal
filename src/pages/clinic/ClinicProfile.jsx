@@ -3,6 +3,7 @@ import { doc, onSnapshot, updateDoc } from 'firebase/firestore';
 import { db } from '../../firebase';
 import { useClinicId } from '../../hooks/useClinicId';
 import { geocodeAddress } from '../../utils/geocode';
+import ClinicDocuments from './ClinicDocuments';
 
 export default function ClinicProfile() {
   const { clinId, loading: loadingClinId, error: clinIdError } = useClinicId();
@@ -82,13 +83,14 @@ export default function ClinicProfile() {
   }
 
   return (
+    <div className="space-y-6">
     <section className="rounded-xl border border-paper-300 bg-white p-6 shadow-sm transition-shadow duration-300 hover:shadow-md">
       <h3 className="font-display text-lg text-ink-900">Clinic profile</h3>
       <p className="mt-1 font-sans text-sm text-slate-600">
         This is what patients and the administrator see for your clinic.
       </p>
 
-      <form onSubmit={handleSave} className="mt-5 space-y-4">
+      <form id="profile-form" onSubmit={handleSave} className="mt-5 space-y-4">
         <div>
           <label className="block font-sans text-xs font-medium text-ink-900">Clinic name</label>
           <input
@@ -130,18 +132,24 @@ export default function ClinicProfile() {
           </div>
         </div>
 
-        {error && (
-          <p role="alert" className="font-sans text-sm text-rust-600">{error}</p>
-        )}
-
-        <button
-          type="submit"
-          disabled={saving}
-          className="rounded-lg bg-ink-900 px-4 py-2 font-sans text-xs font-semibold text-paper-100 transition hover:bg-ink-700 disabled:cursor-not-allowed disabled:opacity-50"
-        >
-          {saved ? 'Saved!' : saving ? 'Saving…' : 'Save changes'}
-        </button>
       </form>
     </section>
+
+    <ClinicDocuments />
+
+    <div className="flex items-center gap-3">
+      <button
+        type="submit"
+        form="profile-form"
+        disabled={saving}
+        className="rounded-lg bg-ink-900 px-4 py-2 font-sans text-xs font-semibold text-paper-100 transition hover:bg-ink-700 disabled:cursor-not-allowed disabled:opacity-50"
+      >
+        {saved ? 'Saved!' : saving ? 'Saving…' : 'Save changes'}
+      </button>
+      {error && (
+        <p role="alert" className="font-sans text-sm text-rust-600">{error}</p>
+      )}
+    </div>
+    </div>
   );
 }

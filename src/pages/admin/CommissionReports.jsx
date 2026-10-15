@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react';
-import { collection, query, where, onSnapshot, doc, updateDoc, serverTimestamp, getDocs } from 'firebase/firestore';
 import { db } from '../../firebase';
+import { collection, query, where, onSnapshot, doc, writeBatch, serverTimestamp, getDocs } from 'firebase/firestore';
+
+const COMMISSION_PER_APPT = 50;
 
 export default function CommissionReports() {
   const [clinics, setClinics] = useState([]);
@@ -23,7 +25,7 @@ export default function CommissionReports() {
 
     const unsubAppointments = onSnapshot(
       query(collection(db, 'appointments'), where('appt_status', '==', 'completed')),
-      (snap) => setAppointments(snap.docs.map((d) => d.data())),
+      (snap) => setAppointments(snap.docs.map((d) => ({ id: d.id, ...d.data() }))),
       (err) => {
         console.error(err);
         setError('Could not load appointments.');
@@ -31,14 +33,14 @@ export default function CommissionReports() {
     );
 
     const unsubBilling = onSnapshot(
-      collection(db, 'commission_billing'),
+      collection(db, 'payment'),
       (snap) => {
         setBillingDocs(snap.docs.map((d) => ({ id: d.id, ...d.data() })));
         setLoading(false);
       },
       (err) => {
         console.error(err);
-        setError('Could not load commission billing.');
+        setError('Could not load payment records.');
         setLoading(false);
       }
     );
@@ -57,34 +59,47 @@ export default function CommissionReports() {
     };
   }, []);
 
-  async function handleMarkPaid(billingDocId) {
-    setUpdatingClinId(billingDocId);
+  const settledApptIds = new Set(billingDocs.map((p) => p.appt_id));
+
+  async function handleMarkPaid(clinId) {
+    setUpdatingClinId(clinId);
+    setError('');
     try {
-      await updateDoc(doc(db, 'commission_billing', billingDocId), {
-        bill_status: 'paid',
-        bill_periodEnd: serverTimestamp(),
-      });
+      const unsettled = appointments.filter(
+        (a) => a.clin_id === clinId && !settledApptIds.has(a.id)
+      );
+      for (let i = 0; i < unsettled.length; i += 400) {
+        const batch = writeBatch(db);
+        unsettled.slice(i, i + 400).forEach((a) => {
+          batch.set(doc(collection(db, 'payment')), {
+            clin_id: clinId,
+            appt_id: a.id,
+            pay_amt: COMMISSION_PER_APPT,
+            pay_date: serverTimestamp(),
+          });
+        });
+        await batch.commit();
+      }
     } catch (err) {
       console.error(err);
-      setError('Could not update that billing record. Try again.');
+      setError('Could not record that payment. Try again.');
     } finally {
       setUpdatingClinId(null);
     }
   }
 
-  const completedCountByClinic = appointments.reduce((acc, appt) => {
-    acc[appt.clin_id] = (acc[appt.clin_id] ?? 0) + 1;
-    return acc;
-  }, {});
-
-  const openBillingByClinic = billingDocs.reduce((acc, b) => {
-    if (b.bill_status === 'owed') acc[b.clin_id] = b;
-    return acc;
-  }, {});
+  const completedCountByClinic = {};
+  const unsettledCountByClinic = {};
+  appointments.forEach((a) => {
+    completedCountByClinic[a.clin_id] = (completedCountByClinic[a.clin_id] ?? 0) + 1;
+    if (!settledApptIds.has(a.id)) {
+      unsettledCountByClinic[a.clin_id] = (unsettledCountByClinic[a.clin_id] ?? 0) + 1;
+    }
+  });
 
   const totalCompletedAppointments = appointments.length;
-  const totalOwed = Object.values(openBillingByClinic).reduce(
-    (sum, b) => sum + (b.bill_amountOwed ?? 0),
+  const totalOwed = Object.values(unsettledCountByClinic).reduce(
+    (sum, n) => sum + n * COMMISSION_PER_APPT,
     0
   );
 
@@ -130,8 +145,7 @@ export default function CommissionReports() {
               ) : (
                 clinics.map((c) => {
                   const completed = completedCountByClinic[c.id] ?? 0;
-                  const openBilling = openBillingByClinic[c.id];
-                  const owed = openBilling?.bill_amountOwed ?? 0;
+                  const owed = (unsettledCountByClinic[c.id] ?? 0) * COMMISSION_PER_APPT;
 
                   return (
                     <div
@@ -149,8 +163,8 @@ export default function CommissionReports() {
                         <span className="font-sans text-sm font-semibold text-ink-900">₱{owed} owed</span>
                         {owed > 0 && (
                           <button
-                            onClick={() => handleMarkPaid(openBilling.id)}
-                            disabled={updatingClinId === openBilling.id}
+                            onClick={() => handleMarkPaid(c.id)}
+                            disabled={updatingClinId === c.id}
                             className="rounded-lg border border-sage-500/40 bg-sage-500/10 px-3 py-1.5 font-sans text-xs font-semibold text-sage-600 transition hover:bg-sage-500/20 disabled:opacity-50"
                           >
                             Mark as Paid
