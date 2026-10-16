@@ -5,9 +5,9 @@ export default function DashboardLayout({ portalLabel, navItems }) {
   const { currentUser, logout } = useAuth();
 
   return (
-    <div className="min-h-screen bg-paper-100 md:flex">
+    <div className="min-h-screen bg-paper-100 md:flex md:h-screen md:overflow-hidden">
       {/* Sidebar */}
-      <aside className="border-b border-paper-300 bg-white md:w-56 md:shrink-0 md:border-b-0 md:border-r">
+      <aside className="border-b border-paper-300 bg-white md:flex md:h-full md:w-56 md:shrink-0 md:flex-col md:border-b-0 md:border-r">
         <div className="flex items-center gap-2.5 px-6 py-4 md:py-6">
           <img src="/logo.png" alt="" className="h-8 w-8" />
           <div>
@@ -16,7 +16,7 @@ export default function DashboardLayout({ portalLabel, navItems }) {
           </div>
         </div>
 
-        <nav className="flex gap-1 overflow-x-auto px-4 pb-3 md:flex-col md:overflow-visible md:px-3 md:pb-6">
+        <nav className="flex gap-1 overflow-x-auto px-4 pb-3 md:flex-1 md:flex-col md:overflow-y-auto md:px-3 md:pb-6">
           {navItems.map((item) => (
             <NavLink
               key={item.to}
@@ -55,8 +55,8 @@ export default function DashboardLayout({ portalLabel, navItems }) {
       </div>
 
       {/* dirim reder ang active section*/}
-      <main className="flex-1 px-6 py-8 md:px-10 md:py-10">
-        <div className="mx-auto max-w-3xl">
+      <main className="flex-1 px-6 py-8 md:h-full md:overflow-y-auto md:px-10 md:py-10">
+        <div className="mx-auto max-w-6xl">
           <Outlet />
         </div>
       </main>

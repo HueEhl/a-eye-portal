@@ -103,6 +103,12 @@ export default function CommissionReports() {
     0
   );
 
+  const totalEarned = billingDocs.reduce((sum, p) => sum + (p.pay_amt ?? 0), 0);
+  const earnedByClinic = billingDocs.reduce((acc, p) => {
+    acc[p.clin_id] = (acc[p.clin_id] ?? 0) + (p.pay_amt ?? 0);
+    return acc;
+  }, {});
+
   return (
     <section className="rounded-xl border border-paper-300 bg-white p-6 shadow-sm transition-shadow duration-300 hover:shadow-md">
       <h3 className="font-display text-lg text-ink-900">Reports</h3>
@@ -120,7 +126,7 @@ export default function CommissionReports() {
         <p className="mt-4 font-sans text-sm text-slate-600">Loading…</p>
       ) : (
         <>
-          <div className="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-3">
+          <div className="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
             <div className="rounded-lg bg-paper-200 p-4">
               <p className="font-sans text-xs uppercase tracking-wide text-slate-600">Total screenings</p>
               <p className="mt-1 font-display text-2xl text-ink-900">{totalScreenings ?? '—'}</p>
@@ -132,6 +138,10 @@ export default function CommissionReports() {
             <div className="rounded-lg bg-amber-500/10 p-4">
               <p className="font-sans text-xs uppercase tracking-wide text-amber-600">Commission owed</p>
               <p className="mt-1 font-display text-2xl text-ink-900">₱{totalOwed}</p>
+            </div>
+            <div className="rounded-lg bg-sage-500/10 p-4">
+              <p className="font-sans text-xs uppercase tracking-wide text-sage-600">Commission earned</p>
+              <p className="mt-1 font-display text-2xl text-ink-900">₱{totalEarned}</p>
             </div>
           </div>
 
@@ -160,7 +170,12 @@ export default function CommissionReports() {
                       </div>
 
                       <div className="flex items-center gap-3">
-                        <span className="font-sans text-sm font-semibold text-ink-900">₱{owed} owed</span>
+                        <div className="text-right">
+                          <p className="font-sans text-sm font-semibold text-ink-900">₱{owed} owed</p>
+                          <p className="font-sans text-xs text-slate-600">
+                            ₱{earnedByClinic[c.id] ?? 0} collected
+                          </p>
+                        </div>
                         {owed > 0 && (
                           <button
                             onClick={() => handleMarkPaid(c.id)}

@@ -84,6 +84,7 @@ export default function ClinicProfile() {
 
   return (
     <div className="space-y-6">
+    <div className="grid items-start gap-6 lg:grid-cols-2">
     <section className="rounded-xl border border-paper-300 bg-white p-6 shadow-sm transition-shadow duration-300 hover:shadow-md">
       <h3 className="font-display text-lg text-ink-900">Clinic profile</h3>
       <p className="mt-1 font-sans text-sm text-slate-600">
@@ -136,6 +137,7 @@ export default function ClinicProfile() {
     </section>
 
     <ClinicDocuments />
+    </div>
 
     <div className="flex items-center gap-3">
       <button

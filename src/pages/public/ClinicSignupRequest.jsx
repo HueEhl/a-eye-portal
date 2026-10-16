@@ -170,14 +170,16 @@ export default function ClinicSignupRequest() {
 
   return (
     <div className="flex min-h-screen items-center justify-center bg-paper-100 px-6 py-12">
-      <div className="w-full max-w-sm">
+      <div className="w-full max-w-4xl">
         <h1 className="font-display text-2xl text-ink-900">Apply to join A-Eye</h1>
         <p className="mt-2 font-sans text-sm text-slate-600">
           Submit your clinic's details for review. There's no account to
           create right now — an administrator will follow up.
         </p>
 
-        <form onSubmit={handleSubmit} className="mt-8 space-y-5" noValidate>
+        <form onSubmit={handleSubmit} className="mt-8" noValidate>
+          <div className="grid gap-8 md:grid-cols-2">
+          <div className="space-y-5">
           <div>
             <label htmlFor="clin_name" className="block font-sans text-sm font-medium text-ink-900">
               Clinic name
@@ -235,7 +237,9 @@ export default function ClinicSignupRequest() {
             />
           </div>
 
-          <div className="space-y-4 rounded-lg border border-paper-300 bg-paper-200 p-4">
+          </div>
+
+          <div className="space-y-4 self-start rounded-lg border border-paper-300 bg-paper-200 p-4">
             <p className="font-sans text-xs text-slate-600">
               Upload a clear photo or scan of each document to confirm your
               clinic's eligibility. JPG or PNG, up to 10 MB each. We shrink
@@ -260,7 +264,9 @@ export default function ClinicSignupRequest() {
               </div>
             ))}
           </div>
+          </div>
 
+          <div className="mt-6 space-y-5">
           {error && (
             <div role="alert" className="rounded-lg border border-rust-500/30 bg-rust-500/10 px-4 py-3 font-sans text-sm text-rust-600">
               {error}
@@ -274,6 +280,7 @@ export default function ClinicSignupRequest() {
           >
             {submitting ? 'Submitting…' : 'Submit request'}
           </button>
+          </div>
         </form>
 
         <Link to="/login" className="mt-6 block font-sans text-xs text-slate-400 underline">
