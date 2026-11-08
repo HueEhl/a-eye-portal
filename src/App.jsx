@@ -13,6 +13,7 @@ import AppointmentsList from './pages/clinic/AppointmentsList';
 import FeaturedListing from './pages/clinic/FeaturedListing';
 import ClinicFeedback from './pages/clinic/ClinicFeedback';
 import AccountSettings from './pages/clinic/AccountSettings';
+import Billing from './pages/clinic/Billing';
 
 import AdminDashboard from './pages/admin/AdminDashboard';
 import EnrollmentRequests from './pages/admin/EnrollmentRequests';
@@ -42,6 +43,7 @@ export default function App() {
             <Route path="availability" element={<AvailabilityManager />} />
             <Route path="appointments" element={<AppointmentsList />} />
             <Route path="featured" element={<FeaturedListing />} />
+            <Route path="billing" element={<Billing />} />
             <Route path="feedback" element={<ClinicFeedback />} />
             <Route path="settings" element={<AccountSettings />} />
           </Route>
