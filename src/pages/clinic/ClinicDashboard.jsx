@@ -25,7 +25,8 @@ const NAV_ITEMS = [
   { to: '/clinic/profile', label: 'Profile' },
   { to: '/clinic/availability', label: 'Availability' },
   { to: '/clinic/appointments', label: 'Appointments' },
-  { to: '/clinic/featured', label: 'Featured Listing' },
+    { to: '/clinic/featured', label: 'Featured Listing' },
+  { to: '/clinic/billing', label: 'Billing' },
   { to: '/clinic/feedback', label: 'Feedback' },
   { to: '/clinic/settings', label: 'Account Settings' },
 ];
