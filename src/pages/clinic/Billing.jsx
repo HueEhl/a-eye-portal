@@ -16,7 +16,8 @@ export default function Billing() {
 
   const [completedIds, setCompletedIds] = useState([]);
   const [payments, setPayments] = useState([]);
-  const [ready, setReady] = useState({ appts: false, pays: false });
+  const [sessions, setSessions] = useState([]);
+  const [ready, setReady] = useState({ appts: false, pays: false, sess: false });
   const [paying, setPaying] = useState(false);
   const [error, setError] = useState('');
 
@@ -53,15 +54,39 @@ export default function Billing() {
       }
     );
 
+    const unsubSessions = onSnapshot(
+      query(collection(db, 'payment_sessions'), where('clin_id', '==', clinId)),
+      (snap) => {
+        setSessions(snap.docs.map((d) => ({ id: d.id, ...d.data() })));
+        setReady((r) => ({ ...r, sess: true }));
+      },
+      (err) => {
+        console.error(err);
+        setReady((r) => ({ ...r, sess: true }));
+      }
+    );
+
     return () => {
       unsubAppts();
       unsubPays();
+      unsubSessions();
     };
   }, [clinId]);
 
   const settledIds = new Set(payments.map((p) => p.appt_id));
-  const unsettledCount = completedIds.filter((id) => !settledIds.has(id)).length;
+  const awaiting = sessions.filter((s) => s.status === 'awaiting_verification');
+  const reservedIds = new Set(awaiting.flatMap((s) => s.appt_ids ?? []));
+  const awaitingAmount = awaiting.reduce((sum, s) => sum + (s.amount ?? 0), 0);
+  const receiptBySession = {};
+  sessions.forEach((s) => {
+    if (s.receipt_url) receiptBySession[s.id] = s.receipt_url;
+  });
+  const unsettledCount = completedIds.filter(
+    (id) => !settledIds.has(id) && !reservedIds.has(id)
+  ).length;
   const owed = unsettledCount * COMMISSION_PER_APPT;
+  // Returned from Stripe, but the server has not recorded the payment yet
+  const confirming = Boolean(searchParams.get('paid')) && awaitingAmount === 0 && owed > 0;
   const totalPaid = payments.reduce((sum, p) => sum + (p.pay_amt ?? 0), 0);
 
   // Group payment records into one history row per payment
@@ -104,14 +129,14 @@ export default function Billing() {
       console.error(err);
       setError(
         err.message === 'Failed to fetch'
-          ? 'The billing service is waking up. Wait about a minute and try again.'
+          ? 'Please wait ...'
           : err.message
       );
       setPaying(false);
     }
   }
 
-  if (loadingClinId || (clinId && !(ready.appts && ready.pays))) {
+  if (loadingClinId || (clinId && !(ready.appts && ready.pays && ready.sess))) {
     return (
       <section className="rounded-xl border border-paper-300 bg-white p-6 shadow-sm">
         <p className="font-sans text-sm text-slate-600">Loading…</p>
@@ -137,12 +162,31 @@ export default function Billing() {
 
       {searchParams.get('paid') && (
         <p className="mt-4 rounded-lg border border-sage-500/30 bg-sage-500/10 px-4 py-3 font-sans text-sm text-sage-600">
-          Payment received. It can take a few seconds to show up below.
+          Payment received. It will show as paid once the administrator verifies it.
         </p>
       )}
       {searchParams.get('cancelled') && (
         <p className="mt-4 rounded-lg border border-paper-300 bg-paper-200 px-4 py-3 font-sans text-sm text-slate-600">
           Payment cancelled. Nothing was charged.
+        </p>
+      )}
+      {awaitingAmount > 0 && (
+        <p className="mt-4 rounded-lg border border-amber-500/30 bg-amber-500/10 px-4 py-3 font-sans text-sm text-amber-600">
+          ₱{awaitingAmount} payment received. Waiting for the administrator to verify it.
+          {awaiting.map(
+            (s, i) =>
+              s.receipt_url && (
+                <a
+                  key={s.id}
+                  href={s.receipt_url}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="ml-2 font-medium underline"
+                >
+                  View receipt{awaiting.length > 1 ? ` ${i + 1}` : ''}
+                </a>
+              )
+          )}
         </p>
       )}
       {error && (
@@ -166,10 +210,16 @@ export default function Billing() {
       <div className="mt-5">
         <button
           onClick={handlePayNow}
-          disabled={owed === 0 || paying}
+          disabled={owed === 0 || paying || confirming}
           className="rounded-lg bg-ink-900 px-4 py-2 font-sans text-sm font-semibold text-paper-100 transition hover:bg-ink-700 disabled:cursor-not-allowed disabled:opacity-50"
         >
-          {paying ? 'Opening payment page…' : owed === 0 ? 'Nothing to pay' : `Pay ₱${owed} now`}
+          {paying
+            ? 'Opening payment page…'
+            : confirming
+            ? 'Confirming your payment…'
+            : owed === 0
+            ? 'Nothing to pay'
+            : `Pay ₱${owed} now`}
         </button>
         <p className="mt-2 font-sans text-xs text-slate-400">
           Test mode: no real money moves. Use card 4242 4242 4242 4242, any future expiry date, and any 3-digit CVC.
@@ -195,7 +245,19 @@ export default function Billing() {
                     {h.count} appointment{h.count === 1 ? '' : 's'} · {h.method}
                   </p>
                 </div>
-                <p className="font-sans text-xs text-slate-400">{h.when}</p>
+                <div className="text-right">
+                  <p className="font-sans text-xs text-slate-400">{h.when}</p>
+                  {receiptBySession[h.key] && (
+                    <a
+                      href={receiptBySession[h.key]}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="font-sans text-xs font-medium text-ink-900 underline"
+                    >
+                      View receipt
+                    </a>
+                  )}
+                </div>
               </div>
             ))}
           </div>

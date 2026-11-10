@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { db } from '../../firebase';
+import { formatTimestamp } from '../../utils/formatDate';
 import { collection, query, where, onSnapshot, doc, writeBatch, serverTimestamp, getDocs } from 'firebase/firestore';
 
 const COMMISSION_PER_APPT = 50;
@@ -8,6 +9,8 @@ export default function CommissionReports() {
   const [clinics, setClinics] = useState([]);
   const [appointments, setAppointments] = useState([]);
   const [billingDocs, setBillingDocs] = useState([]);
+  const [sessions, setSessions] = useState([]);
+  const [verifyingId, setVerifyingId] = useState(null);
   const [totalScreenings, setTotalScreenings] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -45,6 +48,15 @@ export default function CommissionReports() {
       }
     );
 
+        const unsubSessions = onSnapshot(
+      query(collection(db, 'payment_sessions'), where('status', '==', 'awaiting_verification')),
+      (snap) => setSessions(snap.docs.map((d) => ({ id: d.id, ...d.data() }))),
+      (err) => {
+        console.error(err);
+        setError('Could not load payments awaiting verification.');
+      }
+    );
+
     getDocs(collection(db, 'screenings'))
       .then((snap) => setTotalScreenings(snap.size))
       .catch((err) => {
@@ -56,17 +68,53 @@ export default function CommissionReports() {
       unsubClinics();
       unsubAppointments();
       unsubBilling();
+      unsubSessions();
     };
   }, []);
 
   const settledApptIds = new Set(billingDocs.map((p) => p.appt_id));
+  const reservedApptIds = new Set(sessions.flatMap((s) => s.appt_ids ?? []));
+
+  async function handleVerify(session) {
+    const ok = window.confirm(
+      `Confirm you checked this ₱${session.amount} payment (on the receipt or in your Stripe dashboard)? This records it as paid.`
+    );
+    if (!ok) return;
+
+    setVerifyingId(session.id);
+    setError('');
+    try {
+      const batch = writeBatch(db);
+      (session.appt_ids ?? []).forEach((apptId) => {
+        if (settledApptIds.has(apptId)) return;
+        batch.set(doc(collection(db, 'payment')), {
+          clin_id: session.clin_id,
+          appt_id: apptId,
+          pay_amt: COMMISSION_PER_APPT,
+          pay_date: serverTimestamp(),
+          pay_method: 'stripe',
+          pay_sessionId: session.id,
+        });
+      });
+      batch.update(doc(db, 'payment_sessions', session.id), {
+        status: 'verified',
+        verified_at: serverTimestamp(),
+      });
+      await batch.commit();
+    } catch (err) {
+      console.error(err);
+      setError('Could not verify that payment. Try again.');
+    } finally {
+      setVerifyingId(null);
+    }
+  }
 
   async function handleMarkPaid(clinId) {
     setUpdatingClinId(clinId);
     setError('');
     try {
       const unsettled = appointments.filter(
-        (a) => a.clin_id === clinId && !settledApptIds.has(a.id)
+        (a) => a.clin_id === clinId && !settledApptIds.has(a.id) && !reservedApptIds.has(a.id)
       );
       for (let i = 0; i < unsettled.length; i += 400) {
         const batch = writeBatch(db);
@@ -92,7 +140,7 @@ export default function CommissionReports() {
   const unsettledCountByClinic = {};
   appointments.forEach((a) => {
     completedCountByClinic[a.clin_id] = (completedCountByClinic[a.clin_id] ?? 0) + 1;
-    if (!settledApptIds.has(a.id)) {
+    if (!settledApptIds.has(a.id) && !reservedApptIds.has(a.id)) {
       unsettledCountByClinic[a.clin_id] = (unsettledCountByClinic[a.clin_id] ?? 0) + 1;
     }
   });
@@ -126,6 +174,58 @@ export default function CommissionReports() {
         <p className="mt-4 font-sans text-sm text-slate-600">Loading…</p>
       ) : (
         <>
+          {sessions.length > 0 && (
+            <div className="mt-5 rounded-lg border border-amber-500/30 bg-amber-500/10 p-4">
+              <p className="font-sans text-xs font-semibold uppercase tracking-wide text-amber-600">
+                Payments awaiting verification ({sessions.length})
+              </p>
+              <div className="mt-3 space-y-2">
+                {sessions.map((s) => {
+                  const clinic = clinics.find((c) => c.id === s.clin_id);
+                  const count = (s.appt_ids ?? []).length;
+                  return (
+                    <div
+                      key={s.id}
+                      className="flex flex-col gap-2 rounded-lg border border-paper-300 bg-white p-3 sm:flex-row sm:items-center sm:justify-between"
+                    >
+                      <div>
+                        <p className="font-sans text-sm font-semibold text-ink-900">
+                          {clinic?.clin_name ?? 'Clinic'} — ₱{s.amount}
+                        </p>
+                        <p className="font-sans text-xs text-slate-600">
+                          {count} appointment{count === 1 ? '' : 's'}
+                          {s.paid_at ? ` · paid ${formatTimestamp(s.paid_at)}` : ''}
+                        </p>
+                        <p className="font-sans text-xs text-slate-400">Ref: {s.id}</p>
+                      </div>
+                      <div className="flex items-center gap-3">
+                        {s.receipt_url ? (
+                          <a
+                            href={s.receipt_url}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="font-sans text-xs font-medium text-ink-900 underline"
+                          >
+                            View receipt
+                          </a>
+                        ) : (
+                          <span className="font-sans text-xs text-slate-400">No receipt link</span>
+                        )}
+                        <button
+                          onClick={() => handleVerify(s)}
+                          disabled={verifyingId === s.id}
+                          className="rounded-lg border border-sage-500/40 bg-sage-500/10 px-3 py-1.5 font-sans text-xs font-semibold text-sage-600 transition hover:bg-sage-500/20 disabled:opacity-50"
+                        >
+                          {verifyingId === s.id ? 'Verifying…' : 'Verify & mark as paid'}
+                        </button>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+
           <div className="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
             <div className="rounded-lg bg-paper-200 p-4">
               <p className="font-sans text-xs uppercase tracking-wide text-slate-600">Total screenings</p>
