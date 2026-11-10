@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react';
 import { db } from '../../firebase';
 import { formatTimestamp } from '../../utils/formatDate';
+import ScreeningInsights from './ScreeningInsights';
+import PaymentInsights from './PaymentInsights';
 import { collection, query, where, onSnapshot, doc, writeBatch, serverTimestamp, getDocs } from 'firebase/firestore';
 
 const COMMISSION_PER_APPT = 50;
@@ -11,6 +13,7 @@ export default function CommissionReports() {
   const [billingDocs, setBillingDocs] = useState([]);
   const [sessions, setSessions] = useState([]);
   const [verifyingId, setVerifyingId] = useState(null);
+  const [panel, setPanel] = useState(null);
   const [totalScreenings, setTotalScreenings] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -227,10 +230,15 @@ export default function CommissionReports() {
           )}
 
           <div className="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
-            <div className="rounded-lg bg-paper-200 p-4">
+            <button
+              type="button"
+              onClick={() => setPanel(panel === 'screenings' ? null : 'screenings')}
+              className="rounded-lg bg-paper-200 p-4 text-left transition hover:shadow-md"
+            >
               <p className="font-sans text-xs uppercase tracking-wide text-slate-600">Total screenings</p>
               <p className="mt-1 font-display text-2xl text-ink-900">{totalScreenings ?? '—'}</p>
-            </div>
+              <p className="mt-1 font-sans text-xs text-slate-400">View details →</p>
+            </button>
             <div className="rounded-lg bg-paper-200 p-4">
               <p className="font-sans text-xs uppercase tracking-wide text-slate-600">Completed appointments</p>
               <p className="mt-1 font-display text-2xl text-ink-900">{totalCompletedAppointments}</p>
@@ -239,11 +247,21 @@ export default function CommissionReports() {
               <p className="font-sans text-xs uppercase tracking-wide text-amber-600">Commission owed</p>
               <p className="mt-1 font-display text-2xl text-ink-900">₱{totalOwed}</p>
             </div>
-            <div className="rounded-lg bg-sage-500/10 p-4">
+            <button
+              type="button"
+              onClick={() => setPanel(panel === 'payments' ? null : 'payments')}
+              className="rounded-lg bg-sage-500/10 p-4 text-left transition hover:shadow-md"
+            >
               <p className="font-sans text-xs uppercase tracking-wide text-sage-600">Commission earned</p>
               <p className="mt-1 font-display text-2xl text-ink-900">₱{totalEarned}</p>
-            </div>
+              <p className="mt-1 font-sans text-xs text-slate-400">View details →</p>
+            </button>
           </div>
+
+          {panel === 'screenings' && <ScreeningInsights onClose={() => setPanel(null)} />}
+          {panel === 'payments' && (
+            <PaymentInsights payments={billingDocs} clinics={clinics} onClose={() => setPanel(null)} />
+          )}
 
           <div className="mt-6">
             <p className="font-sans text-xs font-semibold uppercase tracking-wide text-slate-600">

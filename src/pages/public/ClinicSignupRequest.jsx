@@ -57,6 +57,7 @@ export default function ClinicSignupRequest() {
     clin_contactEmail: '',
   });
   const [files, setFiles] = useState({ permit: null, prc: null, doh: null });
+  const [agreed, setAgreed] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [submitted, setSubmitted] = useState(false);
   const [error, setError] = useState('');
@@ -91,7 +92,12 @@ export default function ClinicSignupRequest() {
     }
 
     if (!files.permit || !files.prc) {
-      setError("Please attach your Business Permit and the physician's PRC license.");
+            setError("Please attach your Business Permit and the physician's PRC license.");
+      return;
+    }
+
+    if (!agreed) {
+      setError('Please read and accept the Terms and Conditions to continue.');
       return;
     }
 
@@ -126,6 +132,8 @@ export default function ClinicSignupRequest() {
         ...form,
         ...(coords || {}),
         clin_documents: keys,
+        clin_termsAcceptedAt: serverTimestamp(),
+        clin_termsVersion: '1.0',
         clin_availDates: [],
         clin_status: 'pending',
         clin_appliedDate: serverTimestamp(),
@@ -267,6 +275,22 @@ export default function ClinicSignupRequest() {
           </div>
 
           <div className="mt-6 space-y-5">
+                    <label className="flex items-start gap-2 font-sans text-sm text-slate-600">
+            <input
+              type="checkbox"
+              checked={agreed}
+              onChange={(e) => setAgreed(e.target.checked)}
+              className="mt-1"
+            />
+            <span>
+              I have read and agree to the{' '}
+              <a href="/terms" target="_blank" rel="noreferrer" className="font-semibold text-ink-900 underline">
+                Terms and Conditions
+              </a>
+              .
+            </span>
+          </label>
+
           {error && (
             <div role="alert" className="rounded-lg border border-rust-500/30 bg-rust-500/10 px-4 py-3 font-sans text-sm text-rust-600">
               {error}

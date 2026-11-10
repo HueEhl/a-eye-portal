@@ -5,6 +5,7 @@ import Login from './pages/Login';
 import ForgotPassword from './pages/ForgotPassword';
 import NotFound from './pages/NotFound';
 import ClinicSignupRequest from './pages/public/ClinicSignupRequest';
+import Terms from './pages/Terms';
 
 import ClinicDashboard from './pages/clinic/ClinicDashboard';
 import ClinicProfile from './pages/clinic/ClinicProfile';
@@ -29,6 +30,7 @@ export default function App() {
           <Route path="/login" element={<Login />} />
           <Route path="/forgot-password" element={<ForgotPassword />} />
           <Route path="/clinic-signup" element={<ClinicSignupRequest />} />
+          <Route path="/terms" element={<Terms standalone />} />
 
           <Route
             path="/clinic"
@@ -46,6 +48,7 @@ export default function App() {
             <Route path="billing" element={<Billing />} />
             <Route path="feedback" element={<ClinicFeedback />} />
             <Route path="settings" element={<AccountSettings />} />
+             <Route path="terms" element={<Terms />} />
           </Route>
 
           <Route
@@ -61,6 +64,7 @@ export default function App() {
             <Route path="conditions" element={<ConditionReferenceData />} />
             <Route path="reports" element={<CommissionReports />} />
             <Route path="featured" element={<FeaturedListingRequests />} />
+            <Route path="terms" element={<Terms />} />
           </Route>
 
           {/* */}

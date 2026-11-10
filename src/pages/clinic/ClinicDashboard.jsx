@@ -14,6 +14,7 @@ const NAV_ITEMS = [
   { to: '/clinic/billing', label: 'Billing' },
   { to: '/clinic/feedback', label: 'Feedback' },
   { to: '/clinic/settings', label: 'Account Settings' },
+   { to: '/clinic/terms', label: 'Terms & Conditions' },
 ];
 
 export default function ClinicDashboard() {

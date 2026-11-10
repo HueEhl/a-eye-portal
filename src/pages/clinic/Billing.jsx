@@ -73,6 +73,33 @@ export default function Billing() {
     };
   }, [clinId]);
 
+  useEffect(() => {
+    if (!searchParams.get('paid') || !currentUser || !BILLING_URL) return;
+    let tries = 0;
+    let stopped = false;
+
+    async function sync() {
+      tries += 1;
+      try {
+        const token = await currentUser.getIdToken();
+        const res = await fetch(`${BILLING_URL}/sync-payments`, {
+          method: 'POST',
+          headers: { Authorization: `Bearer ${token}` },
+        });
+        const data = await res.json().catch(() => ({}));
+        if (data.recorded) stopped = true;
+      } catch (err) {
+        console.error(err);
+      }
+      if (!stopped && tries < 6) setTimeout(sync, 3000);
+    }
+
+    sync();
+    return () => {
+      stopped = true;
+    };
+  }, [searchParams, currentUser]);
+
   const settledIds = new Set(payments.map((p) => p.appt_id));
   const awaiting = sessions.filter((s) => s.status === 'awaiting_verification');
   const reservedIds = new Set(awaiting.flatMap((s) => s.appt_ids ?? []));
