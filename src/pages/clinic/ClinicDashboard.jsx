@@ -1,18 +1,3 @@
-// src/pages/clinic/ClinicDashboard.jsx
-//
-// The Clinic portal's layout: sidebar navigation (via DashboardLayout),
-// the deactivation gate, and the forced-password-change gate.
-//
-// If Admin has deactivated this clinic (clinics/{clinId}.clin_status ==
-// "deactivated"), this blocks the whole portal and shows a message
-// instead. Checked first — a deactivated account shouldn't be able to
-// do anything, including changing its password.
-//
-// If users/{uid}.mustChangePassword is true — set by Admin at account
-// creation, since every clinic starts on a temporary password Admin
-// typed in — this shows ForcedPasswordChange instead of the normal
-// dashboard, until a real password is set.
-
 import { useEffect, useState } from 'react';
 import { doc, onSnapshot } from 'firebase/firestore';
 import { db } from '../../firebase';

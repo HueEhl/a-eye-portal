@@ -1,5 +1,15 @@
 {
   "projects": {
     "default": "a-eye-app-c6192"
-  }
+  },
+  "targets": {
+    "a-eye-app-c6192": {
+      "hosting": {
+        "portal": [
+          "aeye-portal"
+        ]
+      }
+    }
+  },
+  "etags": {}
 }

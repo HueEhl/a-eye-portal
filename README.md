@@ -50,7 +50,7 @@ already uses — don't create a new one.
 3. Scroll to **Your apps**. If there's already a Web app (icon looks like
    `</>`), click it to see its config. If there isn't one yet, click
    **Add app** → the `</>` (Web) icon, give it any nickname (e.g.
-   "A-Eye Portal"), and finish the setup — you don't need Firebase
+   "A-Eye"), and finish the setup — you don't need Firebase
    Hosting for this step, just the config values.
 4. You'll see an object that looks like this:
 
