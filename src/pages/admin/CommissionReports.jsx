@@ -250,8 +250,14 @@ export default function CommissionReports() {
     0
   );
 
-  // Featured listing fees are not commission
+  // Featured listing fees are not commission, so they get their own total
   const commissionDocs = billingDocs.filter((p) => p.pay_type !== 'featured');
+  const featuredDocs = billingDocs.filter((p) => p.pay_type === 'featured');
+  const totalFeaturedFees = featuredDocs.reduce((sum, p) => sum + (p.pay_amt ?? 0), 0);
+  const featuredByClinic = featuredDocs.reduce((acc, p) => {
+    acc[p.clin_id] = (acc[p.clin_id] ?? 0) + (p.pay_amt ?? 0);
+    return acc;
+  }, {});
   const totalEarned = commissionDocs.reduce((sum, p) => sum + (p.pay_amt ?? 0), 0);
   const earnedByClinic = commissionDocs.reduce((acc, p) => {
     acc[p.clin_id] = (acc[p.clin_id] ?? 0) + (p.pay_amt ?? 0);
@@ -374,7 +380,7 @@ export default function CommissionReports() {
             </div>
           )}
 
-          <div className="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-5">
             <button
               type="button"
               onClick={() => setPanel(panel === 'screenings' ? null : 'screenings')}
@@ -401,11 +407,18 @@ export default function CommissionReports() {
               <p className="mt-1 font-display text-2xl text-ink-900">₱{totalEarned}</p>
               <p className="mt-1 font-sans text-xs text-slate-400">View details →</p>
             </button>
+            <div className="rounded-lg bg-sage-500/10 p-4">
+              <p className="font-sans text-xs uppercase tracking-wide text-sage-600">Featured listing fees</p>
+              <p className="mt-1 font-display text-2xl text-ink-900">₱{totalFeaturedFees}</p>
+              <p className="mt-1 font-sans text-xs text-slate-400">
+                {featuredDocs.length} verified payment{featuredDocs.length === 1 ? '' : 's'}
+              </p>
+            </div>
           </div>
 
           {panel === 'screenings' && <ScreeningInsights onClose={() => setPanel(null)} />}
           {panel === 'payments' && (
-            <PaymentInsights payments={billingDocs} clinics={clinics} onClose={() => setPanel(null)} />
+            <PaymentInsights payments={commissionDocs} clinics={clinics} onClose={() => setPanel(null)} />
           )}
 
           <div className="mt-6">
@@ -465,6 +478,11 @@ export default function CommissionReports() {
                           <p className="font-sans text-xs text-slate-600">
                             ₱{earnedByClinic[c.id] ?? 0} collected
                           </p>
+                          {featuredByClinic[c.id] > 0 && (
+                            <p className="font-sans text-xs text-slate-600">
+                              ₱{featuredByClinic[c.id]} featured fees
+                            </p>
+                          )}
                         </div>
                         {owed > 0 && (
                           <button
