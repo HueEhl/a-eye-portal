@@ -7,6 +7,21 @@ import { geocodeAddress } from '../../utils/geocode';
 const MAX_FILE_BYTES = 10 * 1024 * 1024; // raw photo size; it gets shrunk before saving
 const ALLOWED_TYPES = ['image/jpeg', 'image/png'];
 const MAX_DATA_CHARS = 600000; // keeps each document safely under Firestore's 1 MB limit
+const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+// Everything the application still needs before it can be submitted, in plain words.
+function getMissingItems(form, files, agreed) {
+  const missing = [];
+  if (!form.clin_name.trim()) missing.push('clinic name');
+  if (!form.clin_address.trim()) missing.push('address');
+  if (!form.clin_contactNum.trim()) missing.push('contact number');
+  if (!form.clin_contactEmail.trim()) missing.push('contact email');
+  else if (!EMAIL_PATTERN.test(form.clin_contactEmail.trim())) missing.push('a valid contact email');
+  if (!files.permit) missing.push('Business Permit');
+  if (!files.prc) missing.push('PRC license');
+  if (!agreed) missing.push('agreement to the Terms and Conditions');
+  return missing;
+}
 
 function loadImage(file) {
   return new Promise((resolve, reject) => {
@@ -71,11 +86,13 @@ export default function ClinicSignupRequest() {
     if (file && !ALLOWED_TYPES.includes(file.type)) {
       setError('Documents must be a JPG or PNG photo or scan.');
       e.target.value = '';
+      setFiles((prev) => ({ ...prev, [key]: null }));
       return;
     }
     if (file && file.size > MAX_FILE_BYTES) {
       setError('Each photo must be 10 MB or smaller.');
       e.target.value = '';
+      setFiles((prev) => ({ ...prev, [key]: null }));
       return;
     }
     setError('');
@@ -86,26 +103,24 @@ export default function ClinicSignupRequest() {
     e.preventDefault();
     setError('');
 
-    if (!form.clin_name || !form.clin_address || !form.clin_contactNum || !form.clin_contactEmail) {
-      setError('Please fill in every field.');
+    const missing = getMissingItems(form, files, agreed);
+    if (missing.length > 0) {
+      setError(`Before submitting, please add: ${missing.join(', ')}.`);
       return;
     }
 
-    if (!files.permit || !files.prc) {
-            setError("Please attach your Business Permit and the physician's PRC license.");
-      return;
-    }
+    const cleanForm = {
+      clin_name: form.clin_name.trim(),
+      clin_address: form.clin_address.trim(),
+      clin_contactNum: form.clin_contactNum.trim(),
+      clin_contactEmail: form.clin_contactEmail.trim(),
+    };
 
-    if (!agreed) {
-      setError('Please read and accept the Terms and Conditions to continue.');
-      return;
-    }
-
-        setSubmitting(true);
+    setSubmitting(true);
     try {
       const dupeQuery = query(
         collection(db, 'clinics'),
-        where('clin_contactEmail', '==', form.clin_contactEmail.trim()),
+        where('clin_contactEmail', '==', cleanForm.clin_contactEmail),
         where('clin_status', 'in', ['pending', 'approved'])
       );
       const dupeSnap = await getDocs(dupeQuery);
@@ -116,7 +131,7 @@ export default function ClinicSignupRequest() {
         return;
       }
 
-      const coords = await geocodeAddress(form.clin_address);
+      const coords = await geocodeAddress(cleanForm.clin_address);
 
       const clinicRef = doc(collection(db, 'clinics'));
       const clinicId = clinicRef.id;
@@ -129,7 +144,7 @@ export default function ClinicSignupRequest() {
 
       const batch = writeBatch(db);
       batch.set(clinicRef, {
-        ...form,
+        ...cleanForm,
         ...(coords || {}),
         clin_documents: keys,
         clin_termsAcceptedAt: serverTimestamp(),
@@ -154,6 +169,8 @@ export default function ClinicSignupRequest() {
       setSubmitting(false);
     }
   }
+
+  const missing = getMissingItems(form, files, agreed);
 
   if (submitted) {
     return (
@@ -297,13 +314,21 @@ export default function ClinicSignupRequest() {
             </div>
           )}
 
-          <button
-            type="submit"
-            disabled={submitting}
-            className="w-full rounded-lg bg-ink-900 px-4 py-2.5 font-sans text-sm font-semibold text-paper-100 transition hover:bg-ink-700 disabled:cursor-not-allowed disabled:opacity-60"
-          >
-            {submitting ? 'Submitting…' : 'Submit request'}
-          </button>
+          <div>
+            <button
+              type="submit"
+              disabled={submitting || missing.length > 0}
+              aria-describedby={missing.length > 0 ? 'submit-missing' : undefined}
+              className="w-full rounded-lg bg-ink-900 px-4 py-2.5 font-sans text-sm font-semibold text-paper-100 transition hover:bg-ink-700 disabled:cursor-not-allowed disabled:opacity-60"
+            >
+              {submitting ? 'Submitting…' : 'Submit request'}
+            </button>
+            {missing.length > 0 && (
+              <p id="submit-missing" className="mt-2 font-sans text-xs text-slate-600">
+                Still needed: {missing.join(', ')}.
+              </p>
+            )}
+          </div>
           </div>
         </form>
 
