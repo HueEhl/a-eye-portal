@@ -45,7 +45,7 @@ const SECTIONS = [
     points: [
       "A-Eye charges a commission of PHP 50 for each appointment you mark as completed. Cancelled, no-show, and still-booked appointments are not charged.",
       "Commission accumulates on your Billing page as unpaid until you pay it. It does not expire, and paying only part of an appointment is not possible.",
-      "A featured listing is optional and costs a flat PHP 300. It becomes active only after an administrator approves your request and verifies your payment.",
+      "A featured listing is optional and costs a flat PHP 300. It becomes active after you pay and an administrator verifies the payment.",
       "Patients are not charged by A-Eye.",
       "If fees change, we will announce it in advance. A change does not affect appointments already completed and billed.",
     ],
