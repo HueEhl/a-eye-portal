@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { collection, query, where, orderBy, onSnapshot, doc, updateDoc, getDoc } from 'firebase/firestore';
+import { collection, query, where, orderBy, onSnapshot, doc, updateDoc, getDoc, serverTimestamp } from 'firebase/firestore';
 import { db } from '../../firebase';
 import { useClinicId } from '../../hooks/useClinicId';
 import { formatTimestamp, formatDateString } from '../../utils/formatDate';
@@ -103,10 +103,20 @@ export default function AppointmentsList() {
   }, [appointments]);
 
   async function handleSetStatus(appointmentId, status) {
+    if (status === 'no-show') {
+      const ok = window.confirm(
+        'Mark this appointment as a no-show? The patient will be asked to confirm they did not attend.'
+      );
+      if (!ok) return;
+    }
+
     setUpdatingId(appointmentId);
+    setError('');
     try {
       await updateDoc(doc(db, 'appointments', appointmentId), {
         appt_status: status,
+        // The patient app uses this to ask the patient whether they really missed it
+        ...(status === 'no-show' ? { appt_noShowAt: serverTimestamp() } : {}),
       });
     } catch (err) {
       console.error(err);
@@ -289,20 +299,22 @@ export default function AppointmentsList() {
                       >
                         No-show
                       </button>
-                      <button
-                        onClick={() => handleSetStatus(appt.id, 'cancelled')}
-                        disabled={updatingId === appt.id}
-                        className="rounded-lg border border-paper-300 bg-paper-200 px-3 py-1.5 font-sans text-xs font-semibold text-slate-600 transition hover:bg-paper-300 disabled:opacity-50"
-                      >
-                        Cancelled
-                      </button>
                     </div>
                   ) : (
-                    <span
-                      className={`w-fit rounded-full border px-3 py-1 font-sans text-xs font-semibold ${STATUS_STYLES[appt.appt_status]}`}
-                    >
-                      {labelFor(appt.appt_status)}
-                    </span>
+                    <div className="flex flex-col items-start gap-1 sm:items-end">
+                      <span
+                        className={`w-fit rounded-full border px-3 py-1 font-sans text-xs font-semibold ${STATUS_STYLES[appt.appt_status]}`}
+                      >
+                        {labelFor(appt.appt_status)}
+                      </span>
+                      {appt.appt_status === 'no-show' && appt.appt_disputed === true && (
+                        <span className="font-sans text-xs text-amber-600">
+                          {appt.appt_disputeResolved === true
+                            ? 'Patient said they attended — reviewed by A-Eye'
+                            : 'Patient says they attended — under review by A-Eye'}
+                        </span>
+                      )}
+                    </div>
                   )}
                 </div>
 

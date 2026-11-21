@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { db } from '../../firebase';
-import { formatTimestamp } from '../../utils/formatDate';
+import { formatTimestamp, formatDateString } from '../../utils/formatDate';
 import ScreeningInsights from './ScreeningInsights';
 import PaymentInsights from './PaymentInsights';
 import { collection, query, where, onSnapshot, doc, writeBatch, serverTimestamp, getDocs, getDoc, updateDoc } from 'firebase/firestore';
@@ -19,7 +19,8 @@ async function addFirstPaymentIfMissing(batch, clinId) {
 
 export default function CommissionReports() {
   const [clinics, setClinics] = useState([]);
-  const [appointments, setAppointments] = useState([]);
+  const [allAppointments, setAllAppointments] = useState([]);
+  const [resolvingId, setResolvingId] = useState(null);
   const [billingDocs, setBillingDocs] = useState([]);
   const [sessions, setSessions] = useState([]);
   const [verifyingId, setVerifyingId] = useState(null);
@@ -44,9 +45,11 @@ export default function CommissionReports() {
       }
     );
 
+    // All appointments: completed ones drive commission, the rest feed no-show rates and disputes.
+    // Patient details are never read or shown here.
     const unsubAppointments = onSnapshot(
-      query(collection(db, 'appointments'), where('appt_status', '==', 'completed')),
-      (snap) => setAppointments(snap.docs.map((d) => ({ id: d.id, ...d.data() }))),
+      collection(db, 'appointments'),
+      (snap) => setAllAppointments(snap.docs.map((d) => ({ id: d.id, ...d.data() }))),
       (err) => {
         console.error(err);
         setError('Could not load appointments.');
@@ -93,6 +96,7 @@ export default function CommissionReports() {
     };
   }, []);
 
+  const appointments = allAppointments.filter((a) => a.appt_status === 'completed');
   const settledApptIds = new Set(billingDocs.map((p) => p.appt_id));
   const reservedApptIds = new Set(sessions.flatMap((s) => s.appt_ids ?? []));
 
@@ -191,6 +195,46 @@ export default function CommissionReports() {
     }
   }
 
+  async function handleResolveDispute(appt, countAsCompleted) {
+    const ok = window.confirm(
+      countAsCompleted
+        ? 'Count this appointment as completed? The clinic will owe the commission for it.'
+        : 'Dismiss this dispute? The appointment stays a no-show.'
+    );
+    if (!ok) return;
+
+    setResolvingId(appt.id);
+    setError('');
+    try {
+      await updateDoc(doc(db, 'appointments', appt.id), {
+        ...(countAsCompleted ? { appt_status: 'completed' } : {}),
+        appt_disputeResolved: true,
+        appt_disputeResolvedAt: serverTimestamp(),
+      });
+    } catch (err) {
+      console.error(err);
+      setError('Could not update that dispute. Try again.');
+    } finally {
+      setResolvingId(null);
+    }
+  }
+
+  const disputes = allAppointments
+    .filter((a) => a.appt_disputed === true && a.appt_disputeResolved !== true)
+    .sort((a, b) => (a.appt_date ?? '').localeCompare(b.appt_date ?? ''));
+
+  // No-show rate: no-shows out of appointments dated before today, leaving out cancelled ones
+  const today = new Date().toLocaleDateString('en-CA'); // YYYY-MM-DD in local time
+  const pastCountByClinic = {};
+  const noShowCountByClinic = {};
+  allAppointments.forEach((a) => {
+    if (!a.appt_date || a.appt_date >= today || a.appt_status === 'cancelled') return;
+    pastCountByClinic[a.clin_id] = (pastCountByClinic[a.clin_id] ?? 0) + 1;
+    if (a.appt_status === 'no-show') {
+      noShowCountByClinic[a.clin_id] = (noShowCountByClinic[a.clin_id] ?? 0) + 1;
+    }
+  });
+
   const completedCountByClinic = {};
   const unsettledCountByClinic = {};
   appointments.forEach((a) => {
@@ -231,6 +275,53 @@ export default function CommissionReports() {
         <p className="mt-4 font-sans text-sm text-slate-600">Loading…</p>
       ) : (
         <>
+          {disputes.length > 0 && (
+            <div className="mt-5 rounded-lg border border-rust-500/30 bg-rust-500/10 p-4">
+              <p className="font-sans text-xs font-semibold uppercase tracking-wide text-rust-600">
+                Disputes ({disputes.length})
+              </p>
+              <p className="mt-1 font-sans text-xs text-slate-600">
+                The clinic marked these as no-shows, but the patient says they attended.
+              </p>
+              <div className="mt-3 space-y-2">
+                {disputes.map((a) => {
+                  const clinic = clinics.find((c) => c.id === a.clin_id);
+                  return (
+                    <div
+                      key={a.id}
+                      className="flex flex-col gap-2 rounded-lg border border-paper-300 bg-white p-3 sm:flex-row sm:items-center sm:justify-between"
+                    >
+                      <div>
+                        <p className="font-sans text-sm font-semibold text-ink-900">
+                          {clinic?.clin_name ?? 'Clinic'}
+                        </p>
+                        <p className="font-sans text-xs text-slate-600">
+                          {formatDateString(a.appt_date)} · Status: {a.appt_status}
+                        </p>
+                      </div>
+                      <div className="flex flex-wrap gap-2">
+                        <button
+                          onClick={() => handleResolveDispute(a, true)}
+                          disabled={resolvingId === a.id}
+                          className="rounded-lg border border-sage-500/40 bg-sage-500/10 px-3 py-1.5 font-sans text-xs font-semibold text-sage-600 transition hover:bg-sage-500/20 disabled:opacity-50"
+                        >
+                          Count as completed
+                        </button>
+                        <button
+                          onClick={() => handleResolveDispute(a, false)}
+                          disabled={resolvingId === a.id}
+                          className="rounded-lg border border-paper-300 px-3 py-1.5 font-sans text-xs font-medium text-ink-900 hover:bg-paper-100 disabled:opacity-50"
+                        >
+                          Dismiss
+                        </button>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+
           {sessions.length > 0 && (
             <div className="mt-5 rounded-lg border border-amber-500/30 bg-amber-500/10 p-4">
               <p className="font-sans text-xs font-semibold uppercase tracking-wide text-amber-600">
@@ -330,6 +421,10 @@ export default function CommissionReports() {
                   const unsettledCount = unsettledCountByClinic[c.id] ?? 0;
                   const owed = unsettledCount * COMMISSION_PER_APPT;
                   const draft = reminderDrafts[c.id];
+                  const pastCount = pastCountByClinic[c.id] ?? 0;
+                  const noShowCount = noShowCountByClinic[c.id] ?? 0;
+                  const noShowRate = pastCount > 0 ? Math.round((noShowCount / pastCount) * 100) : null;
+                  const highNoShow = pastCount >= 5 && noShowCount / pastCount > 0.3;
 
                   return (
                     <div key={c.id} className="rounded-lg border border-paper-300 p-4">
@@ -339,6 +434,16 @@ export default function CommissionReports() {
                         <p className="font-sans text-xs text-slate-600">
                           {completed} completed appointment{completed === 1 ? '' : 's'}
                         </p>
+                        {noShowRate !== null && (
+                          <p
+                            className={`font-sans text-xs ${
+                              highNoShow ? 'font-semibold text-rust-600' : 'text-slate-600'
+                            }`}
+                          >
+                            No-show rate: {noShowRate}% ({noShowCount} of {pastCount} past appointment
+                            {pastCount === 1 ? '' : 's'}){highNoShow ? ' — unusually high' : ''}
+                          </p>
+                        )}
                         {c.clin_billingReminderAt && (
                           <p className="font-sans text-xs text-slate-400">
                             Last reminded: {formatTimestamp(c.clin_billingReminderAt)}
