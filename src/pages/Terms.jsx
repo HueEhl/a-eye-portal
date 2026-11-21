@@ -8,8 +8,8 @@ const SECTIONS = [
   {
     title: '1. About A-Eye and these Terms',
     body: [
-      "A-Eye is an AI-assisted eye screening mobile app. It helps patients check for signs of mature cataract, conjunctivitis, and scleral icterus, and refers them to partner clinics. This web portal lets partner clinics manage their listing and appointments, and lets A-Eye administrators review applications and monitor the service.",
-      "These Terms apply to every clinic that applies to join and to every administrator who uses the portal. By applying to join, or by signing in, you agree to them.",
+      "A-Eye is an AI-assisted eye screening mobile app. It helps patients check for signs of mature cataract, conjunctivitis, and scleral icterus, and refers them to partner clinics. This web portal lets partner clinics manage their listing, appointments, and billing. A-Eye administrators review each clinic's application before it can join.",
+      "These Terms apply to every clinic that applies to join A-Eye or uses the portal. By applying to join, or by signing in, your clinic agrees to them.",
     ],
   },
   {
@@ -82,7 +82,7 @@ const SECTIONS = [
     ],
   },
   {
-    title: '9. Responsibilities of administrators',
+    title: '9. How A-Eye administrators handle your information',
     points: [
       "Use administrator access only for A-Eye operations. Keep your credentials secure and do not share them.",
       "Review applications fairly and against the submitted documents. Keep those documents confidential, and do not copy or share them.",
@@ -129,7 +129,7 @@ export default function Terms({ standalone = false }) {
         Version {TERMS_VERSION} · Last updated {LAST_UPDATED}
       </p>
       <p className="mt-3 font-sans text-sm text-slate-600">
-        Please read these terms carefully. They apply to clinics and administrators who use the A-Eye web portal.
+        Please read these terms carefully. They apply to clinics that apply to join or use the A-Eye web portal.
       </p>
 
       <div className="mt-6 space-y-6">

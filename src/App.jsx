@@ -64,7 +64,6 @@ export default function App() {
             <Route path="conditions" element={<ConditionReferenceData />} />
             <Route path="reports" element={<CommissionReports />} />
             <Route path="featured" element={<FeaturedListingRequests />} />
-            <Route path="terms" element={<Terms />} />
           </Route>
 
           {/* */}

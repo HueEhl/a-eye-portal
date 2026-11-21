@@ -5,7 +5,6 @@ const NAV_ITEMS = [
   { to: '/admin/conditions', label: 'Condition Reference' },
   { to: '/admin/reports', label: 'Reports' },
   { to: '/admin/featured', label: 'Featured Listing' },
-  { to: '/admin/terms', label: 'Terms & Conditions' },
 ];
 
 export default function AdminDashboard() {

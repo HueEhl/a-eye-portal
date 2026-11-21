@@ -1,12 +1,28 @@
 import { useEffect, useState } from 'react';
-import { collection, query, where, orderBy, onSnapshot, doc, updateDoc, setDoc, getDocs, deleteDoc } from 'firebase/firestore';
+import { collection, query, where, orderBy, onSnapshot, doc, updateDoc, setDoc, getDocs, deleteDoc, serverTimestamp, deleteField } from 'firebase/firestore';
 import { createUserWithEmailAndPassword, signOut } from 'firebase/auth';
 import { db } from '../../firebase';
 import { secondaryAuth } from '../../firebaseSecondary';
 import { formatTimestamp } from '../../utils/formatDate';
 import { geocodeAddress, wait } from '../../utils/geocode';
 
-const TABS = ['pending', 'approved', 'deactivated', 'rejected'];
+const TABS = ['pending', 'approved', 'deactivated', 'rejected', 'deleted'];
+
+function isSoftDeleted(clinic) {
+  return clinic.clin_isDeleted === true;
+}
+
+function shortList(items, max = 3) {
+  const list = Array.isArray(items) ? items : [];
+  if (list.length === 0) return '—';
+  const extra = list.length - max;
+  return list.slice(0, max).join(', ') + (extra > 0 ? ` +${extra} more` : '');
+}
+
+function inTab(clinic, tab) {
+  if (tab === 'deleted') return isSoftDeleted(clinic);
+  return !isSoftDeleted(clinic) && clinic.clin_status === tab;
+}
 
 const REQUIRED_DOCS = ['permit', 'prc'];
 const DOC_ORDER = ['permit', 'prc', 'doh'];
@@ -177,6 +193,45 @@ export default function EnrollmentRequests() {
     }
   }
 
+  async function handleSoftDelete(clinic) {
+    const ok = window.confirm(
+      `Move "${clinic.clin_name}" to Deleted? It stays deactivated and can be restored from the Deleted tab.`
+    );
+    if (!ok) return;
+
+    setUpdatingId(clinic.id);
+    setError('');
+    try {
+      await updateDoc(doc(db, 'clinics', clinic.id), {
+        clin_isDeleted: true,
+        clin_deletedAt: serverTimestamp(),
+        clin_status: 'deactivated',
+      });
+    } catch (err) {
+      console.error(err);
+      setError('Could not delete that clinic. Try again.');
+    } finally {
+      setUpdatingId(null);
+    }
+  }
+
+  async function handleRestore(clinic) {
+    setUpdatingId(clinic.id);
+    setError('');
+    try {
+      await updateDoc(doc(db, 'clinics', clinic.id), {
+        clin_isDeleted: deleteField(),
+        clin_deletedAt: deleteField(),
+        clin_status: 'deactivated',
+      });
+    } catch (err) {
+      console.error(err);
+      setError('Could not restore that clinic. Try again.');
+    } finally {
+      setUpdatingId(null);
+    }
+  }
+
   async function handleDeleteClinic(clinic) {
     const ok = window.confirm(
       `Permanently delete "${clinic.clin_name}"? This removes the clinic, its documents and its login record. This cannot be undone.`
@@ -293,6 +348,7 @@ export default function EnrollmentRequests() {
     setBackfilling(true);
     const missing = clinics.filter(
       (c) =>
+        !isSoftDeleted(c) &&
         (c.clin_status === 'approved' || c.clin_status === 'deactivated') &&
         c.clin_address &&
         (c.clin_latitude == null || c.clin_longitude == null)
@@ -313,7 +369,7 @@ export default function EnrollmentRequests() {
     setBackfilling(false);
   }
 
-  const visible = clinics.filter((c) => c.clin_status === activeTab);
+  const visible = clinics.filter((c) => inTab(c, activeTab));
   const isManageable = activeTab === 'approved' || activeTab === 'deactivated';
 
   return (
@@ -337,7 +393,7 @@ export default function EnrollmentRequests() {
 
       <div className="mt-5 flex gap-1 border-b border-paper-300">
         {TABS.map((tab) => {
-          const count = clinics.filter((c) => c.clin_status === tab).length;
+          const count = clinics.filter((c) => inTab(c, tab)).length;
           return (
             <button
               key={tab}
@@ -432,8 +488,24 @@ export default function EnrollmentRequests() {
                       <p className="mt-1 font-sans text-xs text-slate-600">
                         {clinic.clin_contactNum} · {clinic.clin_contactEmail}
                       </p>
+                      <p className="mt-1 font-sans text-xs text-slate-600">
+                        Doctors: {shortList(clinic.clin_doctors)}
+                      </p>
+                      <p className="font-sans text-xs text-slate-600">
+                        Services: {shortList(clinic.clin_services)}
+                      </p>
+                      {clinic.clin_status === 'approved' && (
+                        <p className="font-sans text-xs text-slate-600">
+                          {clinic.clin_firstPaymentAt
+                            ? `First payment: ${formatTimestamp(clinic.clin_firstPaymentAt)}`
+                            : 'No payment made yet'}
+                        </p>
+                      )}
                       <p className="mt-1 font-sans text-xs text-slate-400">
                         Applied {formatTimestamp(clinic.clin_appliedDate)}
+                        {activeTab === 'deleted' && clinic.clin_deletedAt
+                          ? ` · Deleted ${formatTimestamp(clinic.clin_deletedAt)}`
+                          : ''}
                       </p>
                     </div>
                   )}
@@ -533,17 +605,38 @@ export default function EnrollmentRequests() {
                   </div>
                 )}
 
-                {/* Cleanly aligned footer action for destructive removal in Deactivated / Rejected tabs */}
                 {(activeTab === 'deactivated' || activeTab === 'rejected') && (
                   <div className="mt-4 flex items-center justify-between border-t border-paper-300/60 pt-3">
-                    <span className="font-sans text-xs text-slate-400">Permanently remove records</span>
+                    <span className="font-sans text-xs text-slate-400">Move to Deleted (can be restored)</span>
                     <button
-                      onClick={() => handleDeleteClinic(clinic)}
+                      onClick={() => handleSoftDelete(clinic)}
                       disabled={updatingId === clinic.id}
                       className="rounded-lg border border-rust-500/30 bg-transparent px-3 py-1 font-sans text-xs font-medium text-rust-600 transition hover:bg-rust-500/10 disabled:opacity-50"
                     >
-                      Delete permanently
+                      Delete
                     </button>
+                  </div>
+                )}
+
+                {activeTab === 'deleted' && (
+                  <div className="mt-4 flex items-center justify-between border-t border-paper-300/60 pt-3">
+                    <span className="font-sans text-xs text-slate-400">Restore returns it to Deactivated</span>
+                    <div className="flex flex-wrap gap-2">
+                      <button
+                        onClick={() => handleRestore(clinic)}
+                        disabled={updatingId === clinic.id}
+                        className="rounded-lg border border-sage-500/40 bg-sage-500/10 px-3 py-1 font-sans text-xs font-semibold text-sage-600 transition hover:bg-sage-500/20 disabled:opacity-50"
+                      >
+                        Restore
+                      </button>
+                      <button
+                        onClick={() => handleDeleteClinic(clinic)}
+                        disabled={updatingId === clinic.id}
+                        className="rounded-lg border border-rust-500/30 bg-transparent px-3 py-1 font-sans text-xs font-medium text-rust-600 transition hover:bg-rust-500/10 disabled:opacity-50"
+                      >
+                        Delete permanently
+                      </button>
+                    </div>
                   </div>
                 )}
               </div>

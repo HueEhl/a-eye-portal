@@ -3,9 +3,18 @@ import { db } from '../../firebase';
 import { formatTimestamp } from '../../utils/formatDate';
 import ScreeningInsights from './ScreeningInsights';
 import PaymentInsights from './PaymentInsights';
-import { collection, query, where, onSnapshot, doc, writeBatch, serverTimestamp, getDocs } from 'firebase/firestore';
+import { collection, query, where, onSnapshot, doc, writeBatch, serverTimestamp, getDocs, getDoc } from 'firebase/firestore';
 
 const COMMISSION_PER_APPT = 50;
+
+// Adds clin_firstPaymentAt to the batch if this clinic has never had a payment recorded.
+async function addFirstPaymentIfMissing(batch, clinId) {
+  const clinicRef = doc(db, 'clinics', clinId);
+  const snap = await getDoc(clinicRef);
+  if (snap.exists() && !snap.data().clin_firstPaymentAt) {
+    batch.update(clinicRef, { clin_firstPaymentAt: serverTimestamp() });
+  }
+}
 
 export default function CommissionReports() {
   const [clinics, setClinics] = useState([]);
@@ -22,7 +31,10 @@ export default function CommissionReports() {
   useEffect(() => {
     const unsubClinics = onSnapshot(
       query(collection(db, 'clinics'), where('clin_status', '==', 'approved')),
-      (snap) => setClinics(snap.docs.map((d) => ({ id: d.id, ...d.data() }))),
+      (snap) =>
+        setClinics(
+          snap.docs.map((d) => ({ id: d.id, ...d.data() })).filter((c) => c.clin_isDeleted !== true)
+        ),
       (err) => {
         console.error(err);
         setError('Could not load clinics.');
@@ -53,7 +65,10 @@ export default function CommissionReports() {
 
         const unsubSessions = onSnapshot(
       query(collection(db, 'payment_sessions'), where('status', '==', 'awaiting_verification')),
-      (snap) => setSessions(snap.docs.map((d) => ({ id: d.id, ...d.data() }))),
+      (snap) =>
+        setSessions(
+          snap.docs.map((d) => ({ id: d.id, ...d.data() })).filter((s) => s.type !== 'featured')
+        ),
       (err) => {
         console.error(err);
         setError('Could not load payments awaiting verification.');
@@ -103,6 +118,7 @@ export default function CommissionReports() {
         status: 'verified',
         verified_at: serverTimestamp(),
       });
+      await addFirstPaymentIfMissing(batch, session.clin_id);
       await batch.commit();
     } catch (err) {
       console.error(err);
@@ -129,6 +145,7 @@ export default function CommissionReports() {
             pay_date: serverTimestamp(),
           });
         });
+        if (i === 0) await addFirstPaymentIfMissing(batch, clinId);
         await batch.commit();
       }
     } catch (err) {

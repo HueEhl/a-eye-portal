@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { collection, query, where, onSnapshot } from 'firebase/firestore';
+import { collection, query, where, onSnapshot, doc } from 'firebase/firestore';
 import { db } from '../../firebase';
 import { useAuth } from '../../context/AuthContext';
 import { useClinicId } from '../../hooks/useClinicId';
@@ -17,7 +17,8 @@ export default function Billing() {
   const [completedIds, setCompletedIds] = useState([]);
   const [payments, setPayments] = useState([]);
   const [sessions, setSessions] = useState([]);
-  const [ready, setReady] = useState({ appts: false, pays: false, sess: false });
+  const [firstPaymentAt, setFirstPaymentAt] = useState(null);
+  const [ready, setReady] = useState({ appts: false, pays: false, sess: false, clinic: false });
   const [paying, setPaying] = useState(false);
   const [error, setError] = useState('');
 
@@ -44,7 +45,10 @@ export default function Billing() {
     const unsubPays = onSnapshot(
       query(collection(db, 'payment'), where('clin_id', '==', clinId)),
       (snap) => {
-        setPayments(snap.docs.map((d) => ({ id: d.id, ...d.data() })));
+        // Featured listing fees are shown on the Featured Listing page, not here
+        setPayments(
+          snap.docs.map((d) => ({ id: d.id, ...d.data() })).filter((p) => p.pay_type !== 'featured')
+        );
         setReady((r) => ({ ...r, pays: true }));
       },
       (err) => {
@@ -57,7 +61,9 @@ export default function Billing() {
     const unsubSessions = onSnapshot(
       query(collection(db, 'payment_sessions'), where('clin_id', '==', clinId)),
       (snap) => {
-        setSessions(snap.docs.map((d) => ({ id: d.id, ...d.data() })));
+        setSessions(
+          snap.docs.map((d) => ({ id: d.id, ...d.data() })).filter((s) => s.type !== 'featured')
+        );
         setReady((r) => ({ ...r, sess: true }));
       },
       (err) => {
@@ -66,10 +72,23 @@ export default function Billing() {
       }
     );
 
+    const unsubClinic = onSnapshot(
+      doc(db, 'clinics', clinId),
+      (snap) => {
+        setFirstPaymentAt(snap.data()?.clin_firstPaymentAt ?? null);
+        setReady((r) => ({ ...r, clinic: true }));
+      },
+      (err) => {
+        console.error(err);
+        setReady((r) => ({ ...r, clinic: true }));
+      }
+    );
+
     return () => {
       unsubAppts();
       unsubPays();
       unsubSessions();
+      unsubClinic();
     };
   }, [clinId]);
 
@@ -145,9 +164,20 @@ export default function Billing() {
     setPaying(true);
     try {
       const token = await currentUser.getIdToken();
+      const pageUrl = `${window.location.origin}${window.location.pathname}`;
       const res = await fetch(`${BILLING_URL}/create-checkout`, {
         method: 'POST',
-        headers: { Authorization: `Bearer ${token}` },
+        headers: {
+          Authorization: `Bearer ${token}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          title: `A-Eye commission (${unsettledCount} appointments)`,
+          amount: owed * 100, // Stripe wants centavos: PHP 50 -> 5000
+          success_url: `${pageUrl}?paid=1`,
+          cancel_url: `${pageUrl}?canceled=1`,
+          metadata: { clinic_id: clinId, type: 'commission' },
+        }),
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data.detail || 'Could not start the payment.');
@@ -163,7 +193,7 @@ export default function Billing() {
     }
   }
 
-  if (loadingClinId || (clinId && !(ready.appts && ready.pays && ready.sess))) {
+  if (loadingClinId || (clinId && !(ready.appts && ready.pays && ready.sess && ready.clinic))) {
     return (
       <section className="rounded-xl border border-paper-300 bg-white p-6 shadow-sm">
         <p className="font-sans text-sm text-slate-600">Loading…</p>
@@ -231,6 +261,9 @@ export default function Billing() {
         <div className="rounded-lg bg-sage-500/10 p-4">
           <p className="font-sans text-xs uppercase tracking-wide text-sage-600">Paid so far</p>
           <p className="mt-1 font-display text-2xl text-ink-900">₱{totalPaid}</p>
+          <p className="font-sans text-xs text-slate-600">
+            {firstPaymentAt ? `First payment: ${formatTimestamp(firstPaymentAt)}` : 'No payment made yet'}
+          </p>
         </div>
       </div>
 

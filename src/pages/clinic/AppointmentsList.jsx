@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { collection, query, where, orderBy, onSnapshot, doc, updateDoc, getDoc } from 'firebase/firestore';
 import { db } from '../../firebase';
 import { useClinicId } from '../../hooks/useClinicId';
@@ -22,11 +22,36 @@ function labelFor(value) {
   return STATUS_META.find((s) => s.value === value)?.label || value;
 }
 
+const MISSING = '—';
+
+// The prediction server stores confidence as 0–1 (e.g. 0.87). Values above 1 are
+// treated as already being a percentage, in case any older records were saved that way.
+function formatConfidence(value) {
+  if (typeof value !== 'number') return MISSING;
+  return `${Math.round(value <= 1 ? value * 100 : value)}%`;
+}
+
+const SCAN_PHOTO_BASE_URL = 'https://ayxnueaertbnjlzahypk.supabase.co/storage/v1/object/public/app_images/';
+
+function scanPhotoUrl(imgPath) {
+  return SCAN_PHOTO_BASE_URL + imgPath.split('/').map(encodeURIComponent).join('/');
+}
+
+function patientFromUserDoc(data) {
+  const joined = [data?.usr_firstName, data?.usr_lastName].filter(Boolean).join(' ');
+  return {
+    name: data?.usr_fullName || joined || MISSING,
+    age: typeof data?.usr_age === 'number' ? data.usr_age : MISSING,
+    sex: data?.usr_sex || MISSING,
+  };
+}
+
 export default function AppointmentsList() {
   const { clinId, loading: loadingClinId, error: clinIdError } = useClinicId();
 
   const [appointments, setAppointments] = useState([]);
-  const [patientNames, setPatientNames] = useState({});
+  const [patients, setPatients] = useState({});
+  const requestedPatientIds = useRef(new Set());
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [activeTab, setActiveTab] = useState('booked');
@@ -62,19 +87,17 @@ export default function AppointmentsList() {
 
   useEffect(() => {
     const missingIds = [...new Set(appointments.map((a) => a.usr_id))].filter(
-      (id) => id && !(id in patientNames)
+      (id) => id && !requestedPatientIds.current.has(id)
     );
 
-    if (missingIds.length === 0) return;
-
     missingIds.forEach(async (usrId) => {
+      requestedPatientIds.current.add(usrId);
       try {
         const userSnap = await getDoc(doc(db, 'users', usrId));
-        const data = userSnap.data();
-        const name = data?.usr_name || data?.name || data?.fullName || data?.email || usrId;
-        setPatientNames((prev) => ({ ...prev, [usrId]: name }));
-      } catch {
-        setPatientNames((prev) => ({ ...prev, [usrId]: usrId }));
+        setPatients((prev) => ({ ...prev, [usrId]: patientFromUserDoc(userSnap.data()) }));
+      } catch (err) {
+        console.error(err);
+        setPatients((prev) => ({ ...prev, [usrId]: patientFromUserDoc(null) }));
       }
     });
   }, [appointments]);
@@ -124,9 +147,44 @@ export default function AppointmentsList() {
         if (condSnap.exists()) condition = condSnap.data();
       }
 
+      // Photo is shown only if the patient shared this image with this clinic.
+      // A permission error (not shared, per Firestore rules) also means "no photo".
+      let photoUrl = null;
+      const noPhoto = (reason) => {
+        if (import.meta.env.DEV) console.warn(`[scan photo] appt ${apptId}: ${reason}`);
+      };
+      if (!screening.img_id) {
+        noPhoto(`screening ${appt.scr_id} has no img_id`);
+      } else {
+        try {
+          const imgSnap = await getDoc(doc(db, 'images', screening.img_id));
+          const img = imgSnap.data();
+          const sharedWith = Array.isArray(img?.img_sharedWith) ? img.img_sharedWith : [];
+          if (!imgSnap.exists()) {
+            noPhoto(`images/${screening.img_id} does not exist`);
+          } else if (!sharedWith.includes(clinId)) {
+            noPhoto(
+              `clinic ${clinId} not in images/${screening.img_id}.img_sharedWith ` +
+                `(raw value: ${JSON.stringify(img.img_sharedWith)}, type: ${Array.isArray(img.img_sharedWith) ? 'array' : typeof img.img_sharedWith}; ` +
+                `fields on doc: ${Object.keys(img).join(', ')})`
+            );
+          } else if (!img.img_path) {
+            noPhoto(`images/${screening.img_id} has no img_path`);
+          } else {
+            photoUrl = scanPhotoUrl(img.img_path);
+          }
+        } catch (err) {
+          if (err?.code === 'permission-denied') {
+            noPhoto(`permission denied on images/${screening.img_id} (rule not published, or clinic ${clinId} not in img_sharedWith)`);
+          } else {
+            console.error(err);
+          }
+        }
+      }
+
       setScreeningCache((prev) => ({
         ...prev,
-        [apptId]: { screening, condition },
+        [apptId]: { screening, condition, photoUrl },
       }));
     } catch (err) {
       console.error(err);
@@ -198,13 +256,17 @@ export default function AppointmentsList() {
           visible.map((appt) => {
             const cacheEntry = screeningCache[appt.id];
             const isExpanded = expandedApptId === appt.id;
+            const patient = patients[appt.usr_id];
 
             return (
               <div key={appt.id} className="rounded-lg border border-paper-300 p-4">
                 <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                   <div>
                     <p className="font-sans text-sm font-semibold text-ink-900">
-                      {patientNames[appt.usr_id] || appt.usr_id}
+                      {patient ? patient.name : appt.usr_id ? 'Loading…' : MISSING}
+                    </p>
+                    <p className="font-sans text-xs text-slate-600">
+                      Age: {patient?.age ?? MISSING} · Sex: {patient?.sex ?? MISSING}
                     </p>
                     <p className="font-sans text-xs text-slate-600">
                       {formatDateString(appt.appt_date)}
@@ -268,6 +330,17 @@ export default function AppointmentsList() {
                     )}
                     {cacheEntry && typeof cacheEntry === 'object' && (
                       <div className="space-y-2">
+                        {cacheEntry.photoUrl ? (
+                          <a href={cacheEntry.photoUrl} target="_blank" rel="noreferrer" className="block w-fit">
+                            <img
+                              src={cacheEntry.photoUrl}
+                              alt="Eye scan shared by the patient"
+                              className="h-40 w-auto rounded-lg border border-paper-300 object-cover transition hover:shadow-md"
+                            />
+                          </a>
+                        ) : (
+                          <p className="font-sans text-xs text-slate-400">No photo shared</p>
+                        )}
                         <div className="flex flex-wrap items-center gap-2">
                           <span className="font-sans text-sm font-semibold text-ink-900">
                             {cacheEntry.condition?.cond_name || cacheEntry.screening.scr_condition}
@@ -277,7 +350,7 @@ export default function AppointmentsList() {
                           </span>
                         </div>
                         <p className="font-sans text-xs text-slate-600">
-                          Confidence: {cacheEntry.screening.scr_confidence}% · Scanned {formatTimestamp(cacheEntry.screening.scr_date)}
+                          Confidence: {formatConfidence(cacheEntry.screening.scr_confidence)} · Scanned {formatTimestamp(cacheEntry.screening.scr_date)}
                         </p>
                         {cacheEntry.condition?.cond_description && (
                           <p className="font-sans text-sm text-ink-900">{cacheEntry.condition.cond_description}</p>
