@@ -413,17 +413,26 @@ export default function EnrollmentRequests() {
     );
 
     let done = 0;
+    let found = 0;
     for (const clinic of missing) {
       const coords = await geocodeAddress(clinic.clin_address);
       if (coords) {
         await updateDoc(doc(db, 'clinics', clinic.id), coords);
+        found += 1;
       }
       done += 1;
-      setBackfillStatus(`Geocoded ${done} of ${missing.length}…`);
+      setBackfillStatus(`Checking ${done} of ${missing.length}…`);
       await wait(1100);
     }
 
-    setBackfillStatus(missing.length === 0 ? 'Nothing to backfill.' : `Done — ${done} clinic(s) processed.`);
+    const notFound = missing.length - found;
+    setBackfillStatus(
+      missing.length === 0
+        ? 'All clinics already have a map location.'
+        : `Done. Added ${found} map location(s).${
+            notFound > 0 ? ` ${notFound} address(es) could not be found. Fix them with Edit.` : ''
+          }`
+    );
     setBackfilling(false);
   }
 
@@ -434,19 +443,24 @@ export default function EnrollmentRequests() {
     <section className="rounded-xl border border-paper-300 bg-white p-6 shadow-sm transition-shadow duration-300 hover:shadow-md">
       <h3 className="font-display text-lg text-ink-900">Clinic enrollment</h3>
       <p className="mt-1 font-sans text-sm text-slate-600">
-        Review clinics applying to join. Approving here does not create
-        their login — see the note below.
+        Review clinics applying to join. Approving creates the clinic's
+        login and emails them a link to set their password.
       </p>
 
-      <div className="mt-3 flex items-center gap-3">
-        <button
-          onClick={handleBackfillCoordinates}
-          disabled={backfilling}
-          className="rounded-lg border border-paper-300 px-3 py-1.5 font-sans text-xs font-medium text-ink-900 hover:bg-paper-100 disabled:opacity-50"
-        >
-          {backfilling ? 'Backfilling…' : 'Backfill missing coordinates'}
-        </button>
-        {backfillStatus && <span className="font-sans text-xs text-slate-600">{backfillStatus}</span>}
+      <div className="mt-3">
+        <div className="flex flex-wrap items-center gap-3">
+          <button
+            onClick={handleBackfillCoordinates}
+            disabled={backfilling}
+            className="rounded-lg border border-paper-300 px-3 py-1.5 font-sans text-xs font-medium text-ink-900 hover:bg-paper-100 disabled:opacity-50"
+          >
+            {backfilling ? 'Adding map locations…' : 'Add missing map locations'}
+          </button>
+          {backfillStatus && <span className="font-sans text-xs text-slate-600">{backfillStatus}</span>}
+        </div>
+        <p className="mt-1 font-sans text-xs text-slate-400">
+          Puts approved clinics without a map pin on the patient app's map, using their address.
+        </p>
       </div>
 
       <div className="mt-5 flex gap-1 border-b border-paper-300">
