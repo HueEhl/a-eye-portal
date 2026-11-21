@@ -1,7 +1,7 @@
 import { NavLink, Outlet } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 
-export default function DashboardLayout({ portalLabel, navItems }) {
+export default function DashboardLayout({ portalLabel, navItems, banner = null }) {
   const { currentUser, logout } = useAuth();
 
   return (
@@ -17,7 +17,17 @@ export default function DashboardLayout({ portalLabel, navItems }) {
         </div>
 
         <nav className="flex gap-1 overflow-x-auto px-4 pb-3 md:flex-1 md:flex-col md:overflow-y-auto md:px-3 md:pb-6">
-          {navItems.map((item) => (
+          {navItems.map((item) =>
+            item.disabled ? (
+              <span
+                key={item.to}
+                aria-disabled="true"
+                title="Complete your profile first"
+                className="cursor-not-allowed whitespace-nowrap rounded-lg px-3.5 py-2 font-sans text-sm font-medium text-slate-600 opacity-50"
+              >
+                {item.label}
+              </span>
+            ) : (
             <NavLink
               key={item.to}
               to={item.to}
@@ -29,7 +39,8 @@ export default function DashboardLayout({ portalLabel, navItems }) {
             >
               {item.label}
             </NavLink>
-          ))}
+            )
+          )}
         </nav>
 
         <div className="hidden border-t border-paper-300 px-6 py-4 md:block">
@@ -57,6 +68,7 @@ export default function DashboardLayout({ portalLabel, navItems }) {
       {/* dirim reder ang active section*/}
       <main className="flex-1 px-6 py-8 md:h-full md:overflow-y-auto md:px-10 md:py-10">
         <div className="mx-auto max-w-6xl">
+          {banner}
           <Outlet />
         </div>
       </main>
