@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react';
-import { doc, onSnapshot } from 'firebase/firestore';
+import { useEffect, useRef, useState } from 'react';
+import { doc, onSnapshot, updateDoc, serverTimestamp } from 'firebase/firestore';
 import { db } from '../../firebase';
 import { useAuth } from '../../context/AuthContext';
 import { useClinicId } from '../../hooks/useClinicId';
@@ -22,11 +22,19 @@ export default function ClinicDashboard() {
   const { clinId } = useClinicId();
   const [clinStatus, setClinStatus] = useState(null);
   const [mustChangePassword, setMustChangePassword] = useState(false);
+  const firstSignInRecorded = useRef(false);
 
   useEffect(() => {
     if (!clinId) return;
     const unsubscribe = onSnapshot(doc(db, 'clinics', clinId), (snap) => {
-      setClinStatus(snap.data()?.clin_status ?? null);
+      const data = snap.data();
+      setClinStatus(data?.clin_status ?? null);
+
+      // Lets the admin see this clinic has signed in, which hides "Resend login email" on their side.
+      if (snap.exists() && !data?.clin_firstSignInAt && !firstSignInRecorded.current) {
+        firstSignInRecorded.current = true;
+        updateDoc(snap.ref, { clin_firstSignInAt: serverTimestamp() }).catch((err) => console.error(err));
+      }
     });
     return unsubscribe;
   }, [clinId]);

@@ -179,8 +179,8 @@ export default function ClinicSignupRequest() {
           <h1 className="font-display text-2xl text-ink-900">Request received</h1>
           <p className="mt-3 font-sans text-sm text-slate-600">
             Thanks! An A-Eye administrator will review your clinic details.
-            If approved, you'll be contacted with login credentials for
-            the clinic portal.
+            If approved, you'll get an email at your contact address with a
+            link to set your password for the clinic portal.
           </p>
           <Link
             to="/login"

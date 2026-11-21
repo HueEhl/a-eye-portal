@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { collection, query, where, orderBy, onSnapshot, doc, updateDoc, setDoc, getDocs, deleteDoc, serverTimestamp, deleteField } from 'firebase/firestore';
-import { createUserWithEmailAndPassword, signOut } from 'firebase/auth';
+import { createUserWithEmailAndPassword, sendPasswordResetEmail, signOut } from 'firebase/auth';
 import { db } from '../../firebase';
 import { secondaryAuth } from '../../firebaseSecondary';
 import { formatTimestamp } from '../../utils/formatDate';
@@ -22,6 +22,28 @@ function shortList(items, max = 3) {
 function inTab(clinic, tab) {
   if (tab === 'deleted') return isSoftDeleted(clinic);
   return !isSoftDeleted(clinic) && clinic.clin_status === tab;
+}
+
+// After setting their password, clinics get a "Continue" link back to the portal's login page.
+const LOGIN_CONTINUE_URL = 'https://aeye-portal.web.app/login';
+const PASSWORD_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789!@#$%^&*-_=+';
+
+// Throwaway password for a new login. Never shown or stored: the clinic sets its own from the emailed link.
+function generatePassword(length = 24) {
+  const bytes = new Uint8Array(length);
+  crypto.getRandomValues(bytes);
+  return Array.from(bytes, (b) => PASSWORD_CHARS[b % PASSWORD_CHARS.length]).join('');
+}
+
+// Why a login email failed to send, as a short sentence.
+function loginEmailFailureReason(err) {
+  if (err?.code === 'auth/unauthorized-continue-uri') {
+    return 'aeye-portal.web.app is not listed under Firebase Authentication > Settings > Authorized domains.';
+  }
+  if (err?.code === 'auth/too-many-requests') {
+    return 'Too many emails were sent to this address recently. Wait a while before resending.';
+  }
+  return 'Check your connection and try again.';
 }
 
 const REQUIRED_DOCS = ['permit', 'prc'];
@@ -149,9 +171,9 @@ export default function EnrollmentRequests() {
   const [error, setError] = useState('');
   const [activeTab, setActiveTab] = useState('pending');
   const [updatingId, setUpdatingId] = useState(null);
-  const [accountForms, setAccountForms] = useState({});
-  const [creatingId, setCreatingId] = useState(null);
-  const [accountErrors, setAccountErrors] = useState({});
+  const [accountBusyId, setAccountBusyId] = useState(null);
+  const [accountMessages, setAccountMessages] = useState({}); // clinicId -> { type: 'ok' | 'error', text }
+  const [notice, setNotice] = useState('');
   const [editingId, setEditingId] = useState(null);
   const [editDrafts, setEditDrafts] = useState({});
   const [savingEditId, setSavingEditId] = useState(null);
@@ -256,53 +278,89 @@ export default function EnrollmentRequests() {
     }
   }
 
-  function handleAccountFieldChange(clinicId, field, value) {
-    setAccountForms((prev) => ({
-      ...prev,
-      [clinicId]: { ...prev[clinicId], [field]: value },
-    }));
+  function setAccountMessage(clinicId, type, text) {
+    setAccountMessages((prev) => ({ ...prev, [clinicId]: text ? { type, text } : null }));
   }
 
-  async function handleCreateAccount(clinicId) {
-    const { email, password } = accountForms[clinicId] || {};
-
-    if (!email || !password) {
-      setAccountErrors((prev) => ({ ...prev, [clinicId]: 'Enter an email and password.' }));
+  // Creates the clinic's login on the secondary app (so the admin stays signed in), links it to the
+  // clinic, then emails a set-your-password link. With approve: true the clinic is approved only once
+  // its login exists, so a failure leaves it pending for another try.
+  async function handleCreateLogin(clinic, { approve }) {
+    const email = (clinic.clin_contactEmail || '').trim();
+    setNotice('');
+    setAccountMessage(clinic.id, null, '');
+    if (!email) {
+      setAccountMessage(clinic.id, 'error', 'This clinic has no contact email. Edit the clinic to add one first.');
       return;
     }
-    if (password.length < 6) {
-      setAccountErrors((prev) => ({ ...prev, [clinicId]: 'Password must be at least 6 characters.' }));
-      return;
-    }
 
-    setCreatingId(clinicId);
-    setAccountErrors((prev) => ({ ...prev, [clinicId]: '' }));
-
+    setAccountBusyId(clinic.id);
+    let loginCreated = false;
     try {
-      const credential = await createUserWithEmailAndPassword(secondaryAuth, email.trim(), password);
-      const newUid = credential.user.uid;
+      const credential = await createUserWithEmailAndPassword(secondaryAuth, email, generatePassword());
+      loginCreated = true;
 
-      await setDoc(doc(db, 'users', newUid), {
+      await setDoc(doc(db, 'users', credential.user.uid), {
         role: 'clinic',
-        clin_id: clinicId,
-        mustChangePassword: true,
+        clin_id: clinic.id,
+        mustChangePassword: false,
       });
 
-      await updateDoc(doc(db, 'clinics', clinicId), {
+      await updateDoc(doc(db, 'clinics', clinic.id), {
+        ...(approve ? { clin_status: 'approved' } : {}),
         clin_accountCreated: true,
-        clin_loginEmail: email.trim(),
+        clin_loginEmail: email,
       });
-
-      await signOut(secondaryAuth);
     } catch (err) {
       console.error(err);
-      const message =
-        err.code === 'auth/email-already-in-use'
-          ? 'That email is already registered to another account.'
-          : 'Could not create the account. Try again.';
-      setAccountErrors((prev) => ({ ...prev, [clinicId]: message }));
+      let message = 'Could not create the login. Try again.';
+      if (err.code === 'auth/email-already-in-use') {
+        message = `${email} already has an A-Eye login, probably left over from a deleted clinic. Remove it in Firebase Console > Authentication > Users, then try again.`;
+      } else if (err.code === 'auth/invalid-email') {
+        message = `${email} is not a valid email address. Edit the clinic to fix the contact email.`;
+      } else if (loginCreated) {
+        message = `A login for ${email} was created but could not be linked to this clinic. Remove it in Firebase Console > Authentication > Users, then try again.`;
+      }
+      setAccountMessage(clinic.id, 'error', message);
+      await signOut(secondaryAuth).catch(() => {});
+      setAccountBusyId(null);
+      return;
+    }
+
+    try {
+      await sendPasswordResetEmail(secondaryAuth, email, { url: LOGIN_CONTINUE_URL });
+      if (approve) {
+        setNotice(`${clinic.clin_name} approved. A login email was sent to ${email}.`);
+      } else {
+        setAccountMessage(clinic.id, 'ok', `Login created. A login email was sent to ${email}.`);
+      }
+    } catch (err) {
+      console.error(err);
+      const text = `Login created${approve ? ' and clinic approved' : ''}, but the login email could not be sent. ${loginEmailFailureReason(err)} Then use "Resend login email" on the Approved tab.`;
+      if (approve) setNotice(text);
+      setAccountMessage(clinic.id, 'error', text);
     } finally {
-      setCreatingId(null);
+      await signOut(secondaryAuth).catch(() => {});
+      setAccountBusyId(null);
+    }
+  }
+
+  async function handleResendLoginEmail(clinic) {
+    const email = clinic.clin_loginEmail;
+    setAccountMessage(clinic.id, null, '');
+    if (!email) {
+      setAccountMessage(clinic.id, 'error', 'No login email is recorded for this clinic.');
+      return;
+    }
+    setAccountBusyId(clinic.id);
+    try {
+      await sendPasswordResetEmail(secondaryAuth, email, { url: LOGIN_CONTINUE_URL });
+      setAccountMessage(clinic.id, 'ok', `Login email sent to ${email}.`);
+    } catch (err) {
+      console.error(err);
+      setAccountMessage(clinic.id, 'error', `The login email could not be sent. ${loginEmailFailureReason(err)}`);
+    } finally {
+      setAccountBusyId(null);
     }
   }
 
@@ -416,6 +474,12 @@ export default function EnrollmentRequests() {
         </p>
       )}
 
+      {notice && (
+        <p role="status" className="mt-4 rounded-lg border border-sage-500/30 bg-sage-500/10 px-4 py-3 font-sans text-sm text-sage-600">
+          {notice}
+        </p>
+      )}
+
       <div className="mt-4 space-y-3">
         {loading ? (
           <p className="font-sans text-sm text-slate-600">Loading…</p>
@@ -455,14 +519,10 @@ export default function EnrollmentRequests() {
                         />
                         <input
                           type="email"
-                          placeholder="Login email"
-                          value={
-                            accountForms[clinic.id]?.email !== undefined
-                              ? accountForms[clinic.id].email
-                              : clinic.clin_contactEmail || ''
-                          }
-                          onChange={(e) => handleAccountFieldChange(clinic.id, 'email', e.target.value)}
-                          className="rounded-lg border border-paper-300 bg-white px-3 py-1.5 font-sans text-xs text-ink-900 outline-none focus:border-ink-500 focus:ring-2 focus:ring-ink-500/20"
+                          value={draft.clin_contactEmail}
+                          onChange={(e) => handleEditFieldChange(clinic.id, 'clin_contactEmail', e.target.value)}
+                          placeholder="Contact email"
+                          className="w-full rounded-lg border border-paper-300 bg-white px-3 py-1.5 font-sans text-sm text-ink-900 outline-none focus:border-ink-500 focus:ring-2 focus:ring-ink-500/20"
                         />
                       </div>
                       <div className="flex gap-2">
@@ -513,16 +573,16 @@ export default function EnrollmentRequests() {
                   {activeTab === 'pending' && (
                     <div className="flex flex-wrap gap-2">
                       <button
-                        onClick={() => handleDecision(clinic.id, 'approved')}
-                        disabled={updatingId === clinic.id || !hasRequiredDocs(clinic)}
-                        title={hasRequiredDocs(clinic) ? '' : 'Business Permit and PRC license required'}
+                        onClick={() => handleCreateLogin(clinic, { approve: true })}
+                        disabled={updatingId === clinic.id || accountBusyId === clinic.id || !hasRequiredDocs(clinic)}
+                        title={hasRequiredDocs(clinic) ? 'Approves the clinic and emails them a link to set their password' : 'Business Permit and PRC license required'}
                         className="rounded-lg border border-sage-500/40 bg-sage-500/10 px-3 py-1.5 font-sans text-xs font-semibold text-sage-600 transition hover:bg-sage-500/20 disabled:cursor-not-allowed disabled:opacity-50"
                       >
-                        Approve
+                        {accountBusyId === clinic.id ? 'Approving…' : 'Approve'}
                       </button>
                       <button
                         onClick={() => handleDecision(clinic.id, 'rejected')}
-                        disabled={updatingId === clinic.id}
+                        disabled={updatingId === clinic.id || accountBusyId === clinic.id}
                         className="rounded-lg border border-rust-500/40 bg-rust-500/10 px-3 py-1.5 font-sans text-xs font-semibold text-rust-600 transition hover:bg-rust-500/20 disabled:opacity-50"
                       >
                         Reject
@@ -564,45 +624,52 @@ export default function EnrollmentRequests() {
                 {isManageable && (
                   <div className="mt-3 rounded-lg bg-paper-200 px-3 py-3">
                     {clinic.clin_accountCreated ? (
-                      <p className="font-sans text-xs text-sage-600">
-                        Account created — login email: <strong>{clinic.clin_loginEmail}</strong>. Send these credentials to the clinic.
-                      </p>
-                    ) : (
-                      <>
+                      <div className="flex flex-wrap items-center justify-between gap-2">
                         <p className="font-sans text-xs text-slate-600">
-                          Create this clinic's login. They'll use this email and password to sign in.
+                          Login email: <strong className="text-ink-900">{clinic.clin_loginEmail}</strong>
+                          {' · '}
+                          {clinic.clin_firstSignInAt
+                            ? `First signed in ${formatTimestamp(clinic.clin_firstSignInAt)}`
+                            : "Hasn't signed in yet"}
                         </p>
-                        <div className="mt-2 flex flex-wrap items-end gap-2">
-                          <input
-                            type="email"
-                            placeholder="Login email"
-                            value={accountForms[clinic.id]?.email || ''}
-                            onChange={(e) => handleAccountFieldChange(clinic.id, 'email', e.target.value)}
-                            className="rounded-lg border border-paper-300 bg-white px-3 py-1.5 font-sans text-xs text-ink-900 outline-none focus:border-ink-500 focus:ring-2 focus:ring-ink-500/20"
-                          />
-                          <input
-                            type="text"
-                            placeholder="Temporary password"
-                            value={accountForms[clinic.id]?.password || ''}
-                            onChange={(e) => handleAccountFieldChange(clinic.id, 'password', e.target.value)}
-                            className="rounded-lg border border-paper-300 bg-white px-3 py-1.5 font-sans text-xs text-ink-900 outline-none focus:border-ink-500 focus:ring-2 focus:ring-ink-500/20"
-                          />
+                        {activeTab === 'approved' && !clinic.clin_firstSignInAt && (
                           <button
-                            onClick={() => handleCreateAccount(clinic.id)}
-                            disabled={creatingId === clinic.id}
+                            onClick={() => handleResendLoginEmail(clinic)}
+                            disabled={accountBusyId === clinic.id}
+                            className="rounded-lg border border-paper-300 bg-white px-3 py-1.5 font-sans text-xs font-medium text-ink-900 hover:bg-paper-100 disabled:opacity-50"
+                          >
+                            {accountBusyId === clinic.id ? 'Sending…' : 'Resend login email'}
+                          </button>
+                        )}
+                      </div>
+                    ) : (
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <p className="font-sans text-xs text-slate-600">
+                          No login yet. This sends a link to <strong className="text-ink-900">{clinic.clin_contactEmail || 'the contact email'}</strong> so the clinic can set its own password.
+                        </p>
+                        {activeTab === 'approved' && (
+                          <button
+                            onClick={() => handleCreateLogin(clinic, { approve: false })}
+                            disabled={accountBusyId === clinic.id}
                             className="rounded-lg bg-ink-900 px-3 py-1.5 font-sans text-xs font-semibold text-paper-100 transition hover:bg-ink-700 disabled:cursor-not-allowed disabled:opacity-50"
                           >
-                            {creatingId === clinic.id ? 'Creating…' : 'Create Account'}
+                            {accountBusyId === clinic.id ? 'Creating…' : 'Create login & send email'}
                           </button>
-                        </div>
-                        {accountErrors[clinic.id] && (
-                          <p role="alert" className="mt-2 font-sans text-xs text-rust-600">
-                            {accountErrors[clinic.id]}
-                          </p>
                         )}
-                      </>
+                      </div>
                     )}
                   </div>
+                )}
+
+                {accountMessages[clinic.id] && (
+                  <p
+                    role={accountMessages[clinic.id].type === 'error' ? 'alert' : 'status'}
+                    className={`mt-2 font-sans text-xs ${
+                      accountMessages[clinic.id].type === 'error' ? 'text-rust-600' : 'text-sage-600'
+                    }`}
+                  >
+                    {accountMessages[clinic.id].text}
+                  </p>
                 )}
 
                 {(activeTab === 'deactivated' || activeTab === 'rejected') && (
