@@ -3,9 +3,10 @@ import { db } from '../../firebase';
 import { formatTimestamp } from '../../utils/formatDate';
 import ScreeningInsights from './ScreeningInsights';
 import PaymentInsights from './PaymentInsights';
-import { collection, query, where, onSnapshot, doc, writeBatch, serverTimestamp, getDocs, getDoc } from 'firebase/firestore';
+import { collection, query, where, onSnapshot, doc, writeBatch, serverTimestamp, getDocs, getDoc, updateDoc } from 'firebase/firestore';
+import { COMMISSION_PER_APPT } from '../../utils/billing';
 
-const COMMISSION_PER_APPT = 50;
+const REMINDER_NOTE_MAX = 300;
 
 // Adds clin_firstPaymentAt to the batch if this clinic has never had a payment recorded.
 async function addFirstPaymentIfMissing(batch, clinId) {
@@ -27,6 +28,8 @@ export default function CommissionReports() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [updatingClinId, setUpdatingClinId] = useState(null);
+  const [reminderDrafts, setReminderDrafts] = useState({}); // { clinicId: note text } while the reminder box is open
+  const [sendingReminderId, setSendingReminderId] = useState(null);
 
   useEffect(() => {
     const unsubClinics = onSnapshot(
@@ -156,6 +159,38 @@ export default function CommissionReports() {
     }
   }
 
+  function openReminder(clinId, owed, count) {
+    setReminderDrafts((prev) => ({
+      ...prev,
+      [clinId]: `Please settle your ₱${owed} A-Eye commission for ${count} completed appointment${count === 1 ? '' : 's'}.`,
+    }));
+  }
+
+  function closeReminder(clinId) {
+    setReminderDrafts((prev) => {
+      const next = { ...prev };
+      delete next[clinId];
+      return next;
+    });
+  }
+
+  async function handleSendReminder(clinId) {
+    setSendingReminderId(clinId);
+    setError('');
+    try {
+      await updateDoc(doc(db, 'clinics', clinId), {
+        clin_billingReminderAt: serverTimestamp(),
+        clin_billingReminderNote: (reminderDrafts[clinId] ?? '').trim().slice(0, REMINDER_NOTE_MAX),
+      });
+      closeReminder(clinId);
+    } catch (err) {
+      console.error(err);
+      setError('Could not send that reminder. Try again.');
+    } finally {
+      setSendingReminderId(null);
+    }
+  }
+
   const completedCountByClinic = {};
   const unsettledCountByClinic = {};
   appointments.forEach((a) => {
@@ -171,8 +206,10 @@ export default function CommissionReports() {
     0
   );
 
-  const totalEarned = billingDocs.reduce((sum, p) => sum + (p.pay_amt ?? 0), 0);
-  const earnedByClinic = billingDocs.reduce((acc, p) => {
+  // Featured listing fees are not commission
+  const commissionDocs = billingDocs.filter((p) => p.pay_type !== 'featured');
+  const totalEarned = commissionDocs.reduce((sum, p) => sum + (p.pay_amt ?? 0), 0);
+  const earnedByClinic = commissionDocs.reduce((acc, p) => {
     acc[p.clin_id] = (acc[p.clin_id] ?? 0) + (p.pay_amt ?? 0);
     return acc;
   }, {});
@@ -290,21 +327,34 @@ export default function CommissionReports() {
               ) : (
                 clinics.map((c) => {
                   const completed = completedCountByClinic[c.id] ?? 0;
-                  const owed = (unsettledCountByClinic[c.id] ?? 0) * COMMISSION_PER_APPT;
+                  const unsettledCount = unsettledCountByClinic[c.id] ?? 0;
+                  const owed = unsettledCount * COMMISSION_PER_APPT;
+                  const draft = reminderDrafts[c.id];
 
                   return (
-                    <div
-                      key={c.id}
-                      className="flex flex-col gap-2 rounded-lg border border-paper-300 p-4 sm:flex-row sm:items-center sm:justify-between"
-                    >
+                    <div key={c.id} className="rounded-lg border border-paper-300 p-4">
+                    <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
                       <div>
                         <p className="font-sans text-sm font-semibold text-ink-900">{c.clin_name}</p>
                         <p className="font-sans text-xs text-slate-600">
                           {completed} completed appointment{completed === 1 ? '' : 's'}
                         </p>
+                        {c.clin_billingReminderAt && (
+                          <p className="font-sans text-xs text-slate-400">
+                            Last reminded: {formatTimestamp(c.clin_billingReminderAt)}
+                          </p>
+                        )}
                       </div>
 
-                      <div className="flex items-center gap-3">
+                      <div className="flex flex-wrap items-center gap-3">
+                        {owed > 0 && draft === undefined && (
+                          <button
+                            onClick={() => openReminder(c.id, owed, unsettledCount)}
+                            className="rounded-lg border border-paper-300 px-3 py-1.5 font-sans text-xs font-medium text-ink-900 hover:bg-paper-100"
+                          >
+                            Send reminder
+                          </button>
+                        )}
                         <div className="text-right">
                           <p className="font-sans text-sm font-semibold text-ink-900">₱{owed} owed</p>
                           <p className="font-sans text-xs text-slate-600">
@@ -321,6 +371,42 @@ export default function CommissionReports() {
                           </button>
                         )}
                       </div>
+                    </div>
+
+                    {draft !== undefined && (
+                      <div className="mt-3 border-t border-paper-300 pt-3">
+                        <label
+                          htmlFor={`reminder-${c.id}`}
+                          className="block font-sans text-xs font-medium text-ink-900"
+                        >
+                          Reminder shown to the clinic
+                        </label>
+                        <textarea
+                          id={`reminder-${c.id}`}
+                          rows={2}
+                          maxLength={REMINDER_NOTE_MAX}
+                          value={draft}
+                          onChange={(e) => setReminderDrafts((prev) => ({ ...prev, [c.id]: e.target.value }))}
+                          className="mt-1 w-full rounded-lg border border-paper-300 bg-white px-3 py-2 font-sans text-sm text-ink-900 outline-none focus:border-ink-500 focus:ring-2 focus:ring-ink-500/20"
+                        />
+                        <div className="mt-2 flex gap-2">
+                          <button
+                            onClick={() => handleSendReminder(c.id)}
+                            disabled={sendingReminderId === c.id}
+                            className="rounded-lg bg-ink-900 px-3 py-1.5 font-sans text-xs font-semibold text-paper-100 transition hover:bg-ink-700 disabled:opacity-50"
+                          >
+                            {sendingReminderId === c.id ? 'Sending…' : 'Send'}
+                          </button>
+                          <button
+                            onClick={() => closeReminder(c.id)}
+                            disabled={sendingReminderId === c.id}
+                            className="rounded-lg border border-paper-300 px-3 py-1.5 font-sans text-xs font-medium text-ink-900 hover:bg-paper-100 disabled:opacity-50"
+                          >
+                            Cancel
+                          </button>
+                        </div>
+                      </div>
+                    )}
                     </div>
                   );
                 })

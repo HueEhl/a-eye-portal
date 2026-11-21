@@ -1,14 +1,16 @@
 import { useEffect, useRef, useState } from 'react';
-import { Navigate, useLocation } from 'react-router-dom';
-import { doc, onSnapshot, updateDoc, serverTimestamp } from 'firebase/firestore';
+import { Link, Navigate, useLocation } from 'react-router-dom';
+import { collection, doc, onSnapshot, query, where, updateDoc, serverTimestamp } from 'firebase/firestore';
 import { db } from '../../firebase';
 import { useAuth } from '../../context/AuthContext';
 import { useClinicId } from '../../hooks/useClinicId';
 import { getMissingProfileItems } from '../../utils/clinicProfile';
+import { computeOwed } from '../../utils/billing';
 import DashboardLayout from '../../components/DashboardLayout';
 import ForcedPasswordChange from './ForcedPasswordChange';
 
 const PROFILE_PATH = '/clinic/profile';
+const BILLING_PATH = '/clinic/billing';
 
 const NAV_ITEMS = [
   { to: '/clinic/profile', label: 'Profile' },
@@ -28,7 +30,36 @@ export default function ClinicDashboard() {
   const [clinStatus, setClinStatus] = useState(null);
   const [missingProfile, setMissingProfile] = useState(null); // null until the clinic doc has loaded
   const [mustChangePassword, setMustChangePassword] = useState(false);
+  const [reminder, setReminder] = useState(null); // { at, note } from the admin's last payment reminder
+  const [completedIds, setCompletedIds] = useState([]);
+  const [payments, setPayments] = useState([]);
+  const [sessions, setSessions] = useState([]);
   const firstSignInRecorded = useRef(false);
+
+  // What the clinic owes, for the Billing badge and the reminder banner
+  useEffect(() => {
+    if (!clinId) return;
+    const unsubAppts = onSnapshot(
+      query(collection(db, 'appointments'), where('clin_id', '==', clinId), where('appt_status', '==', 'completed')),
+      (snap) => setCompletedIds(snap.docs.map((d) => d.id)),
+      (err) => console.error(err)
+    );
+    const unsubPays = onSnapshot(
+      query(collection(db, 'payment'), where('clin_id', '==', clinId)),
+      (snap) => setPayments(snap.docs.map((d) => ({ id: d.id, ...d.data() }))),
+      (err) => console.error(err)
+    );
+    const unsubSessions = onSnapshot(
+      query(collection(db, 'payment_sessions'), where('clin_id', '==', clinId)),
+      (snap) => setSessions(snap.docs.map((d) => ({ id: d.id, ...d.data() }))),
+      (err) => console.error(err)
+    );
+    return () => {
+      unsubAppts();
+      unsubPays();
+      unsubSessions();
+    };
+  }, [clinId]);
 
   useEffect(() => {
     if (!clinId) return;
@@ -36,6 +67,11 @@ export default function ClinicDashboard() {
       const data = snap.data();
       setClinStatus(data?.clin_status ?? null);
       setMissingProfile(snap.exists() ? getMissingProfileItems(data) : []);
+      setReminder(
+        data?.clin_billingReminderAt
+          ? { at: data.clin_billingReminderAt, note: data.clin_billingReminderNote ?? '' }
+          : null
+      );
 
       // Lets the admin see this clinic has signed in, which hides "Resend login email" on their side.
       if (snap.exists() && !data?.clin_firstSignInAt && !firstSignInRecorded.current) {
@@ -84,19 +120,54 @@ export default function ClinicDashboard() {
     return <Navigate to={PROFILE_PATH} replace />;
   }
 
-  const navItems = profileIncomplete
-    ? NAV_ITEMS.map((item) => ({ ...item, disabled: item.to !== PROFILE_PATH }))
-    : NAV_ITEMS;
+  const { owed } = computeOwed({ completedIds, payments, sessions });
 
-  const banner = profileIncomplete ? (
-    <div
-      role="status"
-      className="mb-6 rounded-lg border border-amber-500/30 bg-amber-500/10 px-4 py-3 font-sans text-sm text-amber-600"
-    >
-      <p className="font-semibold">Complete your profile to continue</p>
-      <p className="mt-1">Still needed: {missingProfile.join(', ')}. Then click Save changes.</p>
-    </div>
-  ) : null;
+  const navItems = NAV_ITEMS.map((item) => ({
+    ...item,
+    disabled: profileIncomplete && item.to !== PROFILE_PATH,
+    badge: item.to === BILLING_PATH && owed > 0 ? `₱${owed}` : null,
+  }));
+
+  // Show the reminder only if it was sent after the clinic's latest commission payment
+  const lastPaidMillis = Math.max(
+    0,
+    ...payments.filter((p) => p.pay_type !== 'featured').map((p) => p.pay_date?.toMillis?.() ?? 0)
+  );
+  const showReminder = owed > 0 && reminder && (reminder.at.toMillis?.() ?? 0) > lastPaidMillis;
+
+  const banner =
+    profileIncomplete || showReminder ? (
+      <>
+        {profileIncomplete && (
+          <div
+            role="status"
+            className="mb-6 rounded-lg border border-amber-500/30 bg-amber-500/10 px-4 py-3 font-sans text-sm text-amber-600"
+          >
+            <p className="font-semibold">Complete your profile to continue</p>
+            <p className="mt-1">Still needed: {missingProfile.join(', ')}. Then click Save changes.</p>
+          </div>
+        )}
+        {showReminder && (
+          <div
+            role="status"
+            className="mb-6 flex flex-col gap-2 rounded-lg border border-rust-500/30 bg-rust-500/10 px-4 py-3 font-sans text-sm text-rust-600 sm:flex-row sm:items-center sm:justify-between"
+          >
+            <div>
+              <p className="font-semibold">Payment reminder: you owe ₱{owed}</p>
+              {reminder.note && <p className="mt-1">{reminder.note}</p>}
+            </div>
+            {location.pathname !== BILLING_PATH && !profileIncomplete && (
+              <Link
+                to={BILLING_PATH}
+                className="shrink-0 rounded-lg bg-ink-900 px-3 py-1.5 text-center font-sans text-xs font-semibold text-paper-100 transition hover:bg-ink-700"
+              >
+                Go to Billing
+              </Link>
+            )}
+          </div>
+        )}
+      </>
+    ) : null;
 
   return <DashboardLayout portalLabel="Clinic Portal" navItems={navItems} banner={banner} />;
 }

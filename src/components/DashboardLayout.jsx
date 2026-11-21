@@ -32,12 +32,17 @@ export default function DashboardLayout({ portalLabel, navItems, banner = null }
               key={item.to}
               to={item.to}
               className={({ isActive }) =>
-                `whitespace-nowrap rounded-lg px-3.5 py-2 font-sans text-sm font-medium transition ${
+                `flex items-center justify-between gap-2 whitespace-nowrap rounded-lg px-3.5 py-2 font-sans text-sm font-medium transition ${
                   isActive ? 'bg-ink-900 text-paper-100' : 'text-slate-600 hover:bg-paper-200'
                 }`
               }
             >
               {item.label}
+              {item.badge && (
+                <span className="rounded-full bg-amber-500 px-2 py-0.5 font-sans text-xs font-semibold text-white">
+                  {item.badge}
+                </span>
+              )}
             </NavLink>
             )
           )}

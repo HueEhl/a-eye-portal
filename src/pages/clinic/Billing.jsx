@@ -5,8 +5,8 @@ import { db } from '../../firebase';
 import { useAuth } from '../../context/AuthContext';
 import { useClinicId } from '../../hooks/useClinicId';
 import { formatTimestamp } from '../../utils/formatDate';
+import { COMMISSION_PER_APPT, computeOwed } from '../../utils/billing';
 
-const COMMISSION_PER_APPT = 50;
 const BILLING_URL = import.meta.env.VITE_BILLING_URL;
 
 export default function Billing() {
@@ -119,18 +119,13 @@ export default function Billing() {
     };
   }, [searchParams, currentUser]);
 
-  const settledIds = new Set(payments.map((p) => p.appt_id));
   const awaiting = sessions.filter((s) => s.status === 'awaiting_verification');
-  const reservedIds = new Set(awaiting.flatMap((s) => s.appt_ids ?? []));
   const awaitingAmount = awaiting.reduce((sum, s) => sum + (s.amount ?? 0), 0);
   const receiptBySession = {};
   sessions.forEach((s) => {
     if (s.receipt_url) receiptBySession[s.id] = s.receipt_url;
   });
-  const unsettledCount = completedIds.filter(
-    (id) => !settledIds.has(id) && !reservedIds.has(id)
-  ).length;
-  const owed = unsettledCount * COMMISSION_PER_APPT;
+  const { owed, unsettledCount } = computeOwed({ completedIds, payments, sessions });
   // Returned from Stripe, but the server has not recorded the payment yet
   const confirming = Boolean(searchParams.get('paid')) && awaitingAmount === 0 && owed > 0;
   const totalPaid = payments.reduce((sum, p) => sum + (p.pay_amt ?? 0), 0);
