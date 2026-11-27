@@ -105,7 +105,7 @@ export default function AccountSettings() {
   }
 
   return (
-    <section className="rounded-xl border border-paper-300 bg-white p-6 shadow-sm transition-shadow duration-300 hover:shadow-md">
+    <section className="rounded-xl border border-paper-300 bg-white p-6 shadow-sm">
       <h3 className="font-display text-lg text-ink-900">Account settings</h3>
       <p className="mt-1 font-sans text-sm text-slate-600">
         Currently signed in as <strong>{currentUser?.email}</strong>.

@@ -206,7 +206,7 @@ export default function AppointmentsList() {
 
   if (loadingClinId) {
     return (
-      <section className="rounded-xl border border-paper-300 bg-white p-6 shadow-sm transition-shadow duration-300 hover:shadow-md">
+      <section className="rounded-xl border border-paper-300 bg-white p-6 shadow-sm">
         <p className="font-sans text-sm text-slate-600">Loading…</p>
       </section>
     );
@@ -214,14 +214,14 @@ export default function AppointmentsList() {
 
   if (clinIdError) {
     return (
-      <section className="rounded-xl border border-paper-300 bg-white p-6 shadow-sm transition-shadow duration-300 hover:shadow-md">
+      <section className="rounded-xl border border-paper-300 bg-white p-6 shadow-sm">
         <p role="alert" className="font-sans text-sm text-rust-600">{clinIdError}</p>
       </section>
     );
   }
 
   return (
-    <section className="rounded-xl border border-paper-300 bg-white p-6 shadow-sm transition-shadow duration-300 hover:shadow-md">
+    <section className="rounded-xl border border-paper-300 bg-white p-6 shadow-sm">
       <h3 className="font-display text-lg text-ink-900">Appointments</h3>
       <p className="mt-1 font-sans text-sm text-slate-600">
         Mark each appointment's outcome after the visit. A doctor is

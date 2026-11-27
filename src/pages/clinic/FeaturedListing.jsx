@@ -135,7 +135,7 @@ export default function FeaturedListing() {
 
   if (loadingClinId) {
     return (
-      <section className="rounded-xl border border-paper-300 bg-white p-6 shadow-sm transition-shadow duration-300 hover:shadow-md">
+      <section className="rounded-xl border border-paper-300 bg-white p-6 shadow-sm">
         <p className="font-sans text-sm text-slate-600">Loading…</p>
       </section>
     );
@@ -143,7 +143,7 @@ export default function FeaturedListing() {
 
   if (clinIdError) {
     return (
-      <section className="rounded-xl border border-paper-300 bg-white p-6 shadow-sm transition-shadow duration-300 hover:shadow-md">
+      <section className="rounded-xl border border-paper-300 bg-white p-6 shadow-sm">
         <p role="alert" className="font-sans text-sm text-rust-600">{clinIdError}</p>
       </section>
     );
@@ -151,7 +151,7 @@ export default function FeaturedListing() {
 
   if (!clinicData) {
     return (
-      <section className="rounded-xl border border-paper-300 bg-white p-6 shadow-sm transition-shadow duration-300 hover:shadow-md">
+      <section className="rounded-xl border border-paper-300 bg-white p-6 shadow-sm">
         <p className="font-sans text-sm text-slate-600">Loading…</p>
       </section>
     );
@@ -174,7 +174,7 @@ export default function FeaturedListing() {
   const confirming = Boolean(searchParams.get('paid')) && status === 'none' && Boolean(pendingSession);
 
   return (
-    <section className="rounded-xl border border-paper-300 bg-white p-6 shadow-sm transition-shadow duration-300 hover:shadow-md">
+    <section className="rounded-xl border border-paper-300 bg-white p-6 shadow-sm">
       <h3 className="font-display text-lg text-ink-900">Featured listing</h3>
       <p className="mt-1 font-sans text-sm text-slate-600">{copy.description}</p>
 

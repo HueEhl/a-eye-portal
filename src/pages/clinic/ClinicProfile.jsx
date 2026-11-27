@@ -250,7 +250,7 @@ export default function ClinicProfile() {
 
   if (loadingClinId || loading) {
     return (
-      <section className="rounded-xl border border-paper-300 bg-white p-6 shadow-sm transition-shadow duration-300 hover:shadow-md">
+      <section className="rounded-xl border border-paper-300 bg-white p-6 shadow-sm">
         <p className="font-sans text-sm text-slate-600">Loading…</p>
       </section>
     );
@@ -258,7 +258,7 @@ export default function ClinicProfile() {
 
   if (clinIdError) {
     return (
-      <section className="rounded-xl border border-paper-300 bg-white p-6 shadow-sm transition-shadow duration-300 hover:shadow-md">
+      <section className="rounded-xl border border-paper-300 bg-white p-6 shadow-sm">
         <p role="alert" className="font-sans text-sm text-rust-600">{clinIdError}</p>
       </section>
     );
@@ -267,7 +267,7 @@ export default function ClinicProfile() {
   return (
     <div className="space-y-6">
     <div className="grid items-start gap-6 lg:grid-cols-2">
-    <section className="rounded-xl border border-paper-300 bg-white p-6 shadow-sm transition-shadow duration-300 hover:shadow-md">
+    <section className="rounded-xl border border-paper-300 bg-white p-6 shadow-sm">
       <h3 className="font-display text-lg text-ink-900">Clinic profile</h3>
       <p className="mt-1 font-sans text-sm text-slate-600">
         This is what patients and the administrator see for your clinic.
@@ -321,7 +321,7 @@ export default function ClinicProfile() {
     <ClinicDocuments />
     </div>
 
-    <section className="rounded-xl border border-paper-300 bg-white p-6 shadow-sm transition-shadow duration-300 hover:shadow-md">
+    <section className="rounded-xl border border-paper-300 bg-white p-6 shadow-sm">
       <h3 className="font-display text-lg text-ink-900">Clinic information</h3>
       <p className="mt-1 font-sans text-sm text-slate-600">
         Shown to patients in the A-Eye app. Saved with the Save changes button below.

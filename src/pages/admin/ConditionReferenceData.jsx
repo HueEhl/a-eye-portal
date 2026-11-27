@@ -64,7 +64,7 @@ export default function ConditionReferenceData() {
   }
 
   return (
-    <section className="rounded-xl border border-paper-300 bg-white p-6 shadow-sm transition-shadow duration-300 hover:shadow-md">
+    <section className="rounded-xl border border-paper-300 bg-white p-6 shadow-sm">
       <h3 className="font-display text-lg text-ink-900">Condition reference data</h3>
       <p className="mt-1 font-sans text-sm text-slate-600">
         Edit the description and guidance shown for each condition. The

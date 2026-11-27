@@ -156,7 +156,7 @@ export default function FeaturedListingRequests() {
     .filter(({ clinic, session }) => session || clinic.clin_featuredStatus === 'awaiting_verification');
 
   return (
-    <section className="rounded-xl border border-paper-300 bg-white p-6 shadow-sm transition-shadow duration-300 hover:shadow-md">
+    <section className="rounded-xl border border-paper-300 bg-white p-6 shadow-sm">
       <h3 className="font-display text-lg text-ink-900">Featured listing</h3>
       <p className="mt-1 font-sans text-sm text-slate-600">
         Clinics pay the ₱{FEATURED_LISTING_FEE} fee by card. Check each payment, then verify it to make the listing live.
