@@ -184,6 +184,7 @@ export default function EnrollmentRequests() {
   const [savingEditId, setSavingEditId] = useState(null);
   const [backfilling, setBackfilling] = useState(false);
   const [backfillStatus, setBackfillStatus] = useState('');
+  const [search, setSearch] = useState('');
 
   useEffect(() => {
     const clinicsQuery = query(
@@ -441,7 +442,17 @@ export default function EnrollmentRequests() {
     setBackfilling(false);
   }
 
-  const visible = clinics.filter((c) => inTab(c, activeTab));
+  // Display only: narrows what's already loaded, no extra reads
+  const searchTerm = search.trim().toLowerCase();
+  const visible = clinics
+    .filter((c) => inTab(c, activeTab))
+    .filter(
+      (c) =>
+        !searchTerm ||
+        [c.clin_name, c.clin_address, c.clin_contactEmail, c.clin_loginEmail].some((v) =>
+          String(v || '').toLowerCase().includes(searchTerm)
+        )
+    );
   const isManageable = activeTab === 'approved' || activeTab === 'deactivated';
 
   return (
@@ -486,6 +497,28 @@ export default function EnrollmentRequests() {
         })}
       </div>
 
+      <div className="relative mt-4">
+        <label htmlFor="clinicSearch" className="sr-only">Search clinics</label>
+        <input
+          id="clinicSearch"
+          type="search"
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+          placeholder="Search clinic name, address, or email…"
+          className={`${input} pr-9`}
+        />
+        {search && (
+          <button
+            type="button"
+            onClick={() => setSearch('')}
+            aria-label="Clear search"
+            className="absolute right-2 top-1/2 -translate-y-1/2 rounded px-1.5 font-sans text-sm text-slate-400 hover:text-ink-900"
+          >
+            ×
+          </button>
+        )}
+      </div>
+
       {error && (
         <p role="alert" className="mt-4 font-sans text-sm text-rust-600">
           {error}
@@ -502,7 +535,9 @@ export default function EnrollmentRequests() {
         {loading ? (
           <p className="font-sans text-sm text-slate-600">Loading…</p>
         ) : visible.length === 0 ? (
-          <p className="font-sans text-sm text-slate-600">No {activeTab} requests.</p>
+          <p className="font-sans text-sm text-slate-600">
+            {searchTerm ? `No ${activeTab} clinics match "${search.trim()}".` : `No ${activeTab} requests.`}
+          </p>
         ) : (
           visible.map((clinic) => {
             const isEditing = editingId === clinic.id;
