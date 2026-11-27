@@ -28,12 +28,15 @@ export const label = 'block font-sans text-xs font-medium text-ink-900';
 // The white panel every page sits in
 export const card = 'rounded-xl border border-paper-300 bg-white p-6 shadow-sm';
 
-// Tabs: scroll sideways on narrow screens instead of overflowing
-export const tabList = 'mt-5 flex gap-1 overflow-x-auto border-b border-paper-300';
+// Tabs: swipe sideways on narrow screens, with no visible scrollbar.
+// The grey line is an inset shadow (not a border) so nothing overflows vertically.
+export const tabList =
+  'mt-5 flex gap-1 overflow-x-auto overflow-y-hidden shadow-[inset_0_-1px_0_var(--color-paper-300)] ' +
+  '[scrollbar-width:none] [&::-webkit-scrollbar]:hidden';
 export function tab(active) {
   return (
-    '-mb-px shrink-0 whitespace-nowrap border-b-2 px-3.5 py-2 font-sans text-sm font-medium transition ' +
-    'focus:outline-none focus-visible:ring-2 focus-visible:ring-ink-500/40 ' +
+    'shrink-0 whitespace-nowrap border-b-2 px-3.5 py-2 font-sans text-sm font-medium transition ' +
+    'focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ink-500/40 ' +
     (active ? 'border-ink-900 text-ink-900' : 'border-transparent text-slate-400 hover:text-ink-900')
   );
 }
