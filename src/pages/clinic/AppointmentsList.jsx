@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { collection, query, where, orderBy, onSnapshot, doc, updateDoc, getDoc, serverTimestamp } from 'firebase/firestore';
 import { db } from '../../firebase';
 import { useClinicId } from '../../hooks/useClinicId';
-import { btn, card, tabList, tab } from '../../components/ui';
+import { btn, input, card, tabList, tab } from '../../components/ui';
 import { formatTimestamp, formatDateString } from '../../utils/formatDate';
 
 const STATUS_META = [
@@ -59,6 +59,8 @@ export default function AppointmentsList() {
   const [updatingId, setUpdatingId] = useState(null);
   const [expandedApptId, setExpandedApptId] = useState(null);
   const [screeningCache, setScreeningCache] = useState({});
+  const [search, setSearch] = useState('');
+  const [newestFirst, setNewestFirst] = useState(false);
 
   useEffect(() => {
     if (!clinId) return;
@@ -203,7 +205,13 @@ export default function AppointmentsList() {
     }
   }
 
-  const visible = appointments.filter((a) => (a.appt_status || 'booked') === activeTab);
+  // Display only: narrows and orders what's already loaded, no extra reads
+  const searchTerm = search.trim().toLowerCase();
+  const inTabList = appointments.filter((a) => (a.appt_status || 'booked') === activeTab);
+  const matched = searchTerm
+    ? inTabList.filter((a) => (patients[a.usr_id]?.name || '').toLowerCase().includes(searchTerm))
+    : inTabList;
+  const visible = newestFirst ? [...matched].reverse() : matched;
 
   if (loadingClinId) {
     return (
@@ -246,6 +254,38 @@ export default function AppointmentsList() {
         })}
       </div>
 
+      <div className="mt-4 flex flex-col gap-2 sm:flex-row sm:items-center">
+        <div className="relative flex-1">
+          <label htmlFor="apptSearch" className="sr-only">Search patient name</label>
+          <input
+            id="apptSearch"
+            type="search"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder="Search patient name…"
+            className={`${input} pr-9`}
+          />
+          {search && (
+            <button
+              type="button"
+              onClick={() => setSearch('')}
+              aria-label="Clear search"
+              className="absolute right-2 top-1/2 -translate-y-1/2 rounded px-1.5 font-sans text-sm text-slate-400 hover:text-ink-900"
+            >
+              ×
+            </button>
+          )}
+        </div>
+        <button
+          type="button"
+          onClick={() => setNewestFirst((v) => !v)}
+          title="Change the order of the list"
+          className={`${btn.secondary} self-start sm:self-auto`}
+        >
+          {newestFirst ? 'Newest first ↓' : 'Oldest first ↑'}
+        </button>
+      </div>
+
       {error && (
         <p role="alert" className="mt-4 font-sans text-sm text-rust-600">
           {error}
@@ -257,7 +297,9 @@ export default function AppointmentsList() {
           <p className="font-sans text-sm text-slate-600">Loading…</p>
         ) : visible.length === 0 ? (
           <p className="font-sans text-sm text-slate-600">
-            {activeTab === 'booked'
+            {searchTerm
+              ? `No ${labelFor(activeTab).toLowerCase()} appointments match "${search.trim()}".`
+              : activeTab === 'booked'
               ? 'No upcoming appointments. Once a patient books an open date, it shows up here.'
               : `No ${labelFor(activeTab).toLowerCase()} appointments.`}
           </p>
