@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { btn, card } from '../../components/ui';
 import {
   doc,
   getDoc,
@@ -166,7 +167,7 @@ export default function AvailabilityManager() {
 
   if (loadingClinId || (loading && clinId)) {
     return (
-      <section className="rounded-xl border border-paper-300 bg-white p-6 shadow-sm">
+      <section className={card}>
         <p className="font-sans text-sm text-slate-600">Loading…</p>
       </section>
     );
@@ -174,14 +175,14 @@ export default function AvailabilityManager() {
 
   if (clinIdError) {
     return (
-      <section className="rounded-xl border border-paper-300 bg-white p-6 shadow-sm">
+      <section className={card}>
         <p role="alert" className="font-sans text-sm text-rust-600">{clinIdError}</p>
       </section>
     );
   }
 
   return (
-    <section className="rounded-xl border border-paper-300 bg-white p-6 shadow-sm">
+    <section className={card}>
       <h3 className="font-display text-lg text-ink-900">Open dates</h3>
       <p className="mt-1 font-sans text-sm text-slate-600">
         Dates you add here become instantly bookable by patients in the
@@ -261,44 +262,39 @@ export default function AvailabilityManager() {
                     {!past && full && <span className="text-xs font-semibold">(full)</span>}
                   </span>
 
-                  <div className="flex items-center gap-3">
+                  <div className="flex flex-wrap items-center gap-2">
                     {isEditing ? (
                       <>
-                        <input
-                          type="number"
-                          min="1"
-                          value={editSlots}
-                          onChange={(e) => setEditSlots(e.target.value)}
-                          className="w-16 rounded-lg border border-paper-300 bg-white px-2 py-1 font-sans text-xs text-ink-900 outline-none focus:border-ink-500 focus:ring-2 focus:ring-ink-500/20"
-                        />
+                        <label className="flex items-center gap-2 font-sans text-xs text-ink-900">
+                          Slots
+                          <input
+                            type="number"
+                            min="1"
+                            value={editSlots}
+                            onChange={(e) => setEditSlots(e.target.value)}
+                            className="w-16 rounded-lg border border-paper-300 bg-white px-2 py-1.5 font-sans text-xs text-ink-900 outline-none focus:border-ink-500 focus:ring-2 focus:ring-ink-500/20"
+                          />
+                        </label>
                         <button
                           type="button"
                           onClick={() => handleSaveSlots(d)}
                           disabled={savingDate === d}
-                          className="font-sans text-xs font-semibold text-ink-900 underline"
+                          className={btn.primary}
                         >
                           Save
                         </button>
-                        <button
-                          type="button"
-                          onClick={() => setEditingDate(null)}
-                          className="font-sans text-xs text-slate-400 underline"
-                        >
+                        <button type="button" onClick={() => setEditingDate(null)} className={btn.secondary}>
                           Cancel
                         </button>
                       </>
                     ) : (
                       <>
-                        <span className="font-sans text-xs">
+                        <span className="mr-1 font-sans text-xs font-medium">
                           {booked}/{capacity} booked
                         </span>
                         {!past && (
-                          <button
-                            type="button"
-                            onClick={() => startEditingSlots(d)}
-                            className="font-sans text-xs font-medium underline opacity-70 hover:opacity-100"
-                          >
-                            Edit
+                          <button type="button" onClick={() => startEditingSlots(d)} className={btn.secondary}>
+                            Edit slots
                           </button>
                         )}
                       </>
@@ -308,9 +304,9 @@ export default function AvailabilityManager() {
                       onClick={() => handleRemoveDate(d)}
                       disabled={savingDate === d}
                       aria-label={`Remove ${formatDateString(d)}`}
-                      className="text-slate-400 hover:text-rust-600 disabled:opacity-50"
+                      className={btn.dangerQuiet}
                     >
-                      ×
+                      Remove
                     </button>
                   </div>
                 </li>

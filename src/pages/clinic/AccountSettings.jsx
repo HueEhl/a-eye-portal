@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { btn, input, label, card } from '../../components/ui';
 import { doc, updateDoc } from 'firebase/firestore';
 import {
   updateEmail,
@@ -105,74 +106,90 @@ export default function AccountSettings() {
   }
 
   return (
-    <section className="rounded-xl border border-paper-300 bg-white p-6 shadow-sm">
+    <section className={card}>
       <h3 className="font-display text-lg text-ink-900">Account settings</h3>
       <p className="mt-1 font-sans text-sm text-slate-600">
         Currently signed in as <strong>{currentUser?.email}</strong>.
       </p>
 
-      <form onSubmit={handleChangeEmail} className="mt-5 space-y-3 rounded-lg border border-paper-300 p-4">
-        <p className="font-sans text-xs font-semibold uppercase tracking-wide text-slate-600">
-          Change login email
-        </p>
-        <input
-          type="email"
-          placeholder="New email address"
-          value={newEmail}
-          onChange={(e) => setNewEmail(e.target.value)}
-          className="w-full rounded-lg border border-paper-300 bg-white px-3 py-2 font-sans text-sm text-ink-900 outline-none focus:border-ink-500 focus:ring-2 focus:ring-ink-500/20"
-        />
-        <input
-          type="password"
-          placeholder="Current password (to confirm it's you)"
-          value={emailPassword}
-          onChange={(e) => setEmailPassword(e.target.value)}
-          className="w-full rounded-lg border border-paper-300 bg-white px-3 py-2 font-sans text-sm text-ink-900 outline-none focus:border-ink-500 focus:ring-2 focus:ring-ink-500/20"
-        />
-        {emailError && <p role="alert" className="font-sans text-xs text-rust-600">{emailError}</p>}
-        <button
-          type="submit"
-          disabled={emailSaving}
-          className="rounded-lg bg-ink-900 px-4 py-2 font-sans text-xs font-semibold text-paper-100 transition hover:bg-ink-700 disabled:cursor-not-allowed disabled:opacity-50"
-        >
-          {emailSaved ? 'Saved!' : emailSaving ? 'Updating…' : 'Update email'}
-        </button>
-      </form>
+      <div className="mt-5 grid items-start gap-4 lg:grid-cols-2">
+        <form onSubmit={handleChangeEmail} className="space-y-3 rounded-lg border border-paper-300 p-4">
+          <p className="font-sans text-xs font-semibold uppercase tracking-wide text-slate-600">
+            Change login email
+          </p>
+          <div>
+            <label htmlFor="newEmail" className={label}>New email address</label>
+            <input
+              id="newEmail"
+              type="email"
+              autoComplete="email"
+              value={newEmail}
+              onChange={(e) => setNewEmail(e.target.value)}
+              className={`${input} mt-1`}
+            />
+          </div>
+          <div>
+            <label htmlFor="emailPassword" className={label}>Current password</label>
+            <input
+              id="emailPassword"
+              type="password"
+              autoComplete="current-password"
+              value={emailPassword}
+              onChange={(e) => setEmailPassword(e.target.value)}
+              className={`${input} mt-1`}
+            />
+            <p className="mt-1 font-sans text-xs text-slate-400">Needed to confirm it's you.</p>
+          </div>
+          {emailError && <p role="alert" className="font-sans text-xs text-rust-600">{emailError}</p>}
+          <button type="submit" disabled={emailSaving} className={btn.primary}>
+            {emailSaved ? 'Saved!' : emailSaving ? 'Updating…' : 'Update email'}
+          </button>
+        </form>
 
-      <form onSubmit={handleChangePassword} className="mt-4 space-y-3 rounded-lg border border-paper-300 p-4">
-        <p className="font-sans text-xs font-semibold uppercase tracking-wide text-slate-600">
-          Change password
-        </p>
-        <input
-          type="password"
-          placeholder="Current password"
-          value={currentPassword}
-          onChange={(e) => setCurrentPassword(e.target.value)}
-          className="w-full rounded-lg border border-paper-300 bg-white px-3 py-2 font-sans text-sm text-ink-900 outline-none focus:border-ink-500 focus:ring-2 focus:ring-ink-500/20"
-        />
-        <input
-          type="password"
-          placeholder="New password"
-          value={newPassword}
-          onChange={(e) => setNewPassword(e.target.value)}
-          className="w-full rounded-lg border border-paper-300 bg-white px-3 py-2 font-sans text-sm text-ink-900 outline-none focus:border-ink-500 focus:ring-2 focus:ring-ink-500/20"
-        />
-        <input
-          type="password"
-          placeholder="Confirm new password"
-          value={confirmPassword}
-          onChange={(e) => setConfirmPassword(e.target.value)}
-          className="w-full rounded-lg border border-paper-300 bg-white px-3 py-2 font-sans text-sm text-ink-900 outline-none focus:border-ink-500 focus:ring-2 focus:ring-ink-500/20"
-        />
-        {passwordError && <p role="alert" className="font-sans text-xs text-rust-600">{passwordError}</p>}
-        <button
-          type="submit"
-          disabled={passwordSaving}
-          className="rounded-lg bg-ink-900 px-4 py-2 font-sans text-xs font-semibold text-paper-100 transition hover:bg-ink-700 disabled:cursor-not-allowed disabled:opacity-50"
-        >
-          {passwordSaved ? 'Saved!' : passwordSaving ? 'Updating…' : 'Update password'}
-        </button>
-      </form>
+        <form onSubmit={handleChangePassword} className="space-y-3 rounded-lg border border-paper-300 p-4">
+          <p className="font-sans text-xs font-semibold uppercase tracking-wide text-slate-600">
+            Change password
+          </p>
+          <div>
+            <label htmlFor="currentPassword" className={label}>Current password</label>
+            <input
+              id="currentPassword"
+              type="password"
+              autoComplete="current-password"
+              value={currentPassword}
+              onChange={(e) => setCurrentPassword(e.target.value)}
+              className={`${input} mt-1`}
+            />
+          </div>
+          <div>
+            <label htmlFor="newPassword" className={label}>New password</label>
+            <input
+              id="newPassword"
+              type="password"
+              autoComplete="new-password"
+              value={newPassword}
+              onChange={(e) => setNewPassword(e.target.value)}
+              className={`${input} mt-1`}
+            />
+            <p className="mt-1 font-sans text-xs text-slate-400">At least 6 characters.</p>
+          </div>
+          <div>
+            <label htmlFor="confirmPassword" className={label}>Confirm new password</label>
+            <input
+              id="confirmPassword"
+              type="password"
+              autoComplete="new-password"
+              value={confirmPassword}
+              onChange={(e) => setConfirmPassword(e.target.value)}
+              className={`${input} mt-1`}
+            />
+          </div>
+          {passwordError && <p role="alert" className="font-sans text-xs text-rust-600">{passwordError}</p>}
+          <button type="submit" disabled={passwordSaving} className={btn.primary}>
+            {passwordSaved ? 'Saved!' : passwordSaving ? 'Updating…' : 'Update password'}
+          </button>
+        </form>
+      </div>
     </section>
   );
 }

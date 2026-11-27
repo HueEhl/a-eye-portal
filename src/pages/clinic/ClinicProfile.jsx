@@ -4,6 +4,7 @@ import { db } from '../../firebase';
 import { useClinicId } from '../../hooks/useClinicId';
 import { geocodeAddress } from '../../utils/geocode';
 import ClinicDocuments from './ClinicDocuments';
+import { btn, input, card } from '../../components/ui';
 
 const ABOUT_MAX = 500;
 const LIST_ITEM_MAX = 80;
@@ -91,12 +92,12 @@ function ListEditor({ label, items, onChange, placeholder }) {
               addItem();
             }
           }}
-          className="w-full rounded-lg border border-paper-300 bg-white px-3 py-2 font-sans text-sm text-ink-900 outline-none focus:border-ink-500 focus:ring-2 focus:ring-ink-500/20"
+          className={input}
         />
         <button
           type="button"
           onClick={addItem}
-          className="rounded-lg border border-paper-300 px-3 py-1.5 font-sans text-xs font-medium text-ink-900 hover:bg-paper-100"
+          className={btn.secondary}
         >
           Add
         </button>
@@ -250,7 +251,7 @@ export default function ClinicProfile() {
 
   if (loadingClinId || loading) {
     return (
-      <section className="rounded-xl border border-paper-300 bg-white p-6 shadow-sm">
+      <section className={card}>
         <p className="font-sans text-sm text-slate-600">Loading…</p>
       </section>
     );
@@ -258,7 +259,7 @@ export default function ClinicProfile() {
 
   if (clinIdError) {
     return (
-      <section className="rounded-xl border border-paper-300 bg-white p-6 shadow-sm">
+      <section className={card}>
         <p role="alert" className="font-sans text-sm text-rust-600">{clinIdError}</p>
       </section>
     );
@@ -267,7 +268,7 @@ export default function ClinicProfile() {
   return (
     <div className="space-y-6">
     <div className="grid items-start gap-6 lg:grid-cols-2">
-    <section className="rounded-xl border border-paper-300 bg-white p-6 shadow-sm">
+    <section className={card}>
       <h3 className="font-display text-lg text-ink-900">Clinic profile</h3>
       <p className="mt-1 font-sans text-sm text-slate-600">
         This is what patients and the administrator see for your clinic.
@@ -280,7 +281,7 @@ export default function ClinicProfile() {
             type="text"
             value={draft.clin_name}
             onChange={(e) => handleChange('clin_name', e.target.value)}
-            className="mt-1 w-full rounded-lg border border-paper-300 bg-white px-3 py-2 font-sans text-sm text-ink-900 outline-none focus:border-ink-500 focus:ring-2 focus:ring-ink-500/20"
+            className={`${input} mt-1`}
           />
         </div>
 
@@ -290,7 +291,7 @@ export default function ClinicProfile() {
             type="text"
             value={draft.clin_address}
             onChange={(e) => handleChange('clin_address', e.target.value)}
-            className="mt-1 w-full rounded-lg border border-paper-300 bg-white px-3 py-2 font-sans text-sm text-ink-900 outline-none focus:border-ink-500 focus:ring-2 focus:ring-ink-500/20"
+            className={`${input} mt-1`}
           />
         </div>
 
@@ -301,7 +302,7 @@ export default function ClinicProfile() {
               type="tel"
               value={draft.clin_contactNum}
               onChange={(e) => handleChange('clin_contactNum', e.target.value)}
-              className="mt-1 w-full rounded-lg border border-paper-300 bg-white px-3 py-2 font-sans text-sm text-ink-900 outline-none focus:border-ink-500 focus:ring-2 focus:ring-ink-500/20"
+              className={`${input} mt-1`}
             />
           </div>
           <div>
@@ -310,7 +311,7 @@ export default function ClinicProfile() {
               type="email"
               value={draft.clin_contactEmail}
               onChange={(e) => handleChange('clin_contactEmail', e.target.value)}
-              className="mt-1 w-full rounded-lg border border-paper-300 bg-white px-3 py-2 font-sans text-sm text-ink-900 outline-none focus:border-ink-500 focus:ring-2 focus:ring-ink-500/20"
+              className={`${input} mt-1`}
             />
           </div>
         </div>
@@ -321,7 +322,7 @@ export default function ClinicProfile() {
     <ClinicDocuments />
     </div>
 
-    <section className="rounded-xl border border-paper-300 bg-white p-6 shadow-sm">
+    <section className={card}>
       <h3 className="font-display text-lg text-ink-900">Clinic information</h3>
       <p className="mt-1 font-sans text-sm text-slate-600">
         Shown to patients in the A-Eye app. Saved with the Save changes button below.
@@ -377,7 +378,7 @@ export default function ClinicProfile() {
             <button
               type="button"
               onClick={copyFirstOpenDayToAll}
-              className="rounded-lg border border-paper-300 px-3 py-1.5 font-sans text-xs font-medium text-ink-900 hover:bg-paper-100"
+              className={btn.secondary}
             >
               Copy first open day's hours to all open days
             </button>
@@ -431,17 +432,15 @@ export default function ClinicProfile() {
       </div>
     </section>
 
-    <div className="flex items-center gap-3">
-      <button
-        type="submit"
-        form="profile-form"
-        disabled={saving}
-        className="rounded-lg bg-ink-900 px-4 py-2 font-sans text-xs font-semibold text-paper-100 transition hover:bg-ink-700 disabled:cursor-not-allowed disabled:opacity-50"
-      >
+    {/* Stays at the bottom of the screen while scrolling, so Save is always within reach */}
+    <div className="sticky bottom-0 z-10 -mx-1 flex flex-wrap items-center gap-3 rounded-xl border border-paper-300 bg-white/95 px-4 py-3 shadow-md backdrop-blur">
+      <button type="submit" form="profile-form" disabled={saving} className={btn.primary}>
         {saved ? 'Saved!' : saving ? 'Saving…' : 'Save changes'}
       </button>
-      {error && (
+      {error ? (
         <p role="alert" className="font-sans text-sm text-rust-600">{error}</p>
+      ) : (
+        <p className="font-sans text-xs text-slate-400">Saves both the profile and the clinic information.</p>
       )}
     </div>
     </div>

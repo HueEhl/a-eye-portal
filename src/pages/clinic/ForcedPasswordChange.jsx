@@ -77,27 +77,33 @@ export default function ForcedPasswordChange() {
 
         <form onSubmit={handleSubmit} className="mt-6 space-y-4" noValidate>
           <div>
-            <label className="block font-sans text-sm font-medium text-ink-900">Temporary password</label>
+            <label htmlFor="tempPassword" className="block font-sans text-sm font-medium text-ink-900">Temporary password</label>
             <input
+              id="tempPassword"
               type="password"
+              autoComplete="current-password"
               value={currentPassword}
               onChange={(e) => setCurrentPassword(e.target.value)}
               className="mt-1.5 w-full rounded-lg border border-paper-300 bg-white px-3.5 py-2.5 font-sans text-sm text-ink-900 outline-none focus:border-ink-500 focus:ring-2 focus:ring-ink-500/20"
             />
           </div>
           <div>
-            <label className="block font-sans text-sm font-medium text-ink-900">New password</label>
+            <label htmlFor="newPassword" className="block font-sans text-sm font-medium text-ink-900">New password</label>
             <input
+              id="newPassword"
               type="password"
+              autoComplete="new-password"
               value={newPassword}
               onChange={(e) => setNewPassword(e.target.value)}
               className="mt-1.5 w-full rounded-lg border border-paper-300 bg-white px-3.5 py-2.5 font-sans text-sm text-ink-900 outline-none focus:border-ink-500 focus:ring-2 focus:ring-ink-500/20"
             />
           </div>
           <div>
-            <label className="block font-sans text-sm font-medium text-ink-900">Confirm new password</label>
+            <label htmlFor="confirmPassword" className="block font-sans text-sm font-medium text-ink-900">Confirm new password</label>
             <input
+              id="confirmPassword"
               type="password"
+              autoComplete="new-password"
               value={confirmPassword}
               onChange={(e) => setConfirmPassword(e.target.value)}
               className="mt-1.5 w-full rounded-lg border border-paper-300 bg-white px-3.5 py-2.5 font-sans text-sm text-ink-900 outline-none focus:border-ink-500 focus:ring-2 focus:ring-ink-500/20"

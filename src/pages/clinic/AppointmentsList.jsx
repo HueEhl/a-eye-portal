@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { collection, query, where, orderBy, onSnapshot, doc, updateDoc, getDoc, serverTimestamp } from 'firebase/firestore';
 import { db } from '../../firebase';
 import { useClinicId } from '../../hooks/useClinicId';
+import { btn, card, tabList, tab } from '../../components/ui';
 import { formatTimestamp, formatDateString } from '../../utils/formatDate';
 
 const STATUS_META = [
@@ -206,7 +207,7 @@ export default function AppointmentsList() {
 
   if (loadingClinId) {
     return (
-      <section className="rounded-xl border border-paper-300 bg-white p-6 shadow-sm">
+      <section className={card}>
         <p className="font-sans text-sm text-slate-600">Loading…</p>
       </section>
     );
@@ -214,32 +215,30 @@ export default function AppointmentsList() {
 
   if (clinIdError) {
     return (
-      <section className="rounded-xl border border-paper-300 bg-white p-6 shadow-sm">
+      <section className={card}>
         <p role="alert" className="font-sans text-sm text-rust-600">{clinIdError}</p>
       </section>
     );
   }
 
   return (
-    <section className="rounded-xl border border-paper-300 bg-white p-6 shadow-sm">
+    <section className={card}>
       <h3 className="font-display text-lg text-ink-900">Appointments</h3>
       <p className="mt-1 font-sans text-sm text-slate-600">
         Mark each appointment's outcome after the visit. A doctor is
         assigned informally at check-in — this list doesn't track that.
       </p>
 
-      <div className="mt-5 flex gap-1 border-b border-paper-300">
+      <div className={tabList} role="tablist">
         {STATUS_META.map(({ value, label }) => {
           const count = appointments.filter((a) => (a.appt_status || 'booked') === value).length;
           return (
             <button
               key={value}
+              role="tab"
+              aria-selected={activeTab === value}
               onClick={() => setActiveTab(value)}
-              className={`px-3.5 py-2 font-sans text-sm font-medium transition ${
-                activeTab === value
-                  ? 'border-b-2 border-ink-900 text-ink-900'
-                  : 'text-slate-400 hover:text-ink-900'
-              }`}
+              className={tab(activeTab === value)}
             >
               {label} <span className="text-xs">({count})</span>
             </button>
@@ -288,14 +287,14 @@ export default function AppointmentsList() {
                       <button
                         onClick={() => handleSetStatus(appt.id, 'completed')}
                         disabled={updatingId === appt.id}
-                        className="rounded-lg border border-sage-500/40 bg-sage-500/10 px-3 py-1.5 font-sans text-xs font-semibold text-sage-600 transition hover:bg-sage-500/20 disabled:opacity-50"
+                        className={btn.approve}
                       >
                         Completed
                       </button>
                       <button
                         onClick={() => handleSetStatus(appt.id, 'no-show')}
                         disabled={updatingId === appt.id}
-                        className="rounded-lg border border-rust-500/40 bg-rust-500/10 px-3 py-1.5 font-sans text-xs font-semibold text-rust-600 transition hover:bg-rust-500/20 disabled:opacity-50"
+                        className={btn.danger}
                       >
                         No-show
                       </button>
@@ -320,9 +319,10 @@ export default function AppointmentsList() {
 
                 <button
                   onClick={() => toggleScreening(appt)}
-                  className="mt-3 font-sans text-xs font-medium text-ink-900 underline"
+                  aria-expanded={isExpanded}
+                  className={`${btn.secondary} mt-3`}
                 >
-                  {isExpanded ? 'Hide screening result' : 'View screening result'}
+                  {isExpanded ? '▾ Hide screening result' : '▸ View screening result'}
                 </button>
 
                 {isExpanded && (

@@ -8,6 +8,7 @@ import { getMissingProfileItems } from '../../utils/clinicProfile';
 import { computeOwed } from '../../utils/billing';
 import DashboardLayout from '../../components/DashboardLayout';
 import ForcedPasswordChange from './ForcedPasswordChange';
+import { btn } from '../../components/ui';
 
 const PROFILE_PATH = '/clinic/profile';
 const BILLING_PATH = '/clinic/billing';
@@ -159,7 +160,7 @@ export default function ClinicDashboard() {
             {location.pathname !== BILLING_PATH && !profileIncomplete && (
               <Link
                 to={BILLING_PATH}
-                className="shrink-0 rounded-lg bg-ink-900 px-3 py-1.5 text-center font-sans text-xs font-semibold text-paper-100 transition hover:bg-ink-700"
+                className={`${btn.primary} shrink-0`}
               >
                 Go to Billing
               </Link>

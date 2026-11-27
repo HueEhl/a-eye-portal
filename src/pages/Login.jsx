@@ -108,8 +108,7 @@ export default function Login() {
         <div className="w-full max-w-sm">
           <h2 className="font-display text-2xl text-ink-900">Sign in</h2>
           <p className="mt-2 font-sans text-sm text-slate-600">
-            Use the email and password provided when your clinic or admin
-            account was set up.
+            Sign in with your clinic or admin email and password.
           </p>
 
           {redirectReason && (
@@ -180,17 +179,22 @@ export default function Login() {
             </button>
           </form>
 
-          <p className="mt-8 font-sans text-xs text-slate-400">
-            Trouble signing in? Contact your A-Eye administrator — accounts
-            for clinics and admins are created manually, there's no
-            self-service sign-up here.
-          </p>
+          <div className="mt-8 rounded-lg border border-paper-300 bg-white px-4 py-3">
+            <p className="font-sans text-sm text-ink-900">
+              New clinic?{' '}
+              <Link to="/clinic-signup" className="font-semibold text-ink-900 underline">
+                Apply to join A-Eye
+              </Link>
+            </p>
+            <p className="mt-1 font-sans text-xs text-slate-600">
+              Once an administrator approves your application, you'll get an
+              email with a link to set your password.
+            </p>
+          </div>
 
-          <p className="mt-2 font-sans text-xs text-slate-400">
-            New clinic?{' '}
-            <Link to="/clinic-signup" className="font-medium text-ink-900 underline">
-              Apply to join the network
-            </Link>
+          <p className="mt-4 font-sans text-xs text-slate-400">
+            Trouble signing in? Use "Forgot password?" above, or contact your
+            A-Eye administrator.
           </p>
         </div>
       </div>

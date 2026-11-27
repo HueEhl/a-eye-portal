@@ -4,6 +4,7 @@ import { db } from '../../firebase';
 import { useClinicId } from '../../hooks/useClinicId';
 import { compressImage } from '../../utils/compressImage';
 import { formatTimestamp } from '../../utils/formatDate';
+import { btn, card } from '../../components/ui';
 
 const SLOTS = [
   { key: 'permit', label: "Mayor's / Business Permit (current year)", required: true },
@@ -19,6 +20,14 @@ export default function ClinicDocuments() {
   const [busyKey, setBusyKey] = useState(null);
   const [error, setError] = useState('');
   const [enlarged, setEnlarged] = useState(null);
+
+  // Esc closes the enlarged document
+  useEffect(() => {
+    if (!enlarged) return;
+    const onKey = (e) => e.key === 'Escape' && setEnlarged(null);
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [enlarged]);
 
   useEffect(() => {
     if (!clinId) return;
@@ -74,7 +83,7 @@ export default function ClinicDocuments() {
   if (!clinId) return null;
 
   return (
-    <section className="rounded-xl border border-paper-300 bg-white p-6 shadow-sm">
+    <section className={card}>
       <h3 className="font-display text-lg text-ink-900">Submitted documents</h3>
       <p className="mt-1 font-sans text-sm text-slate-600">
         Replace a document if it expires or was wrong. JPG or PNG, up to 10 MB. Only A-Eye administrators can see these.
@@ -136,11 +145,17 @@ export default function ClinicDocuments() {
 
       {enlarged && (
         <div
+          role="dialog"
+          aria-modal="true"
+          aria-label={enlarged.label}
           className="fixed inset-0 z-50 flex flex-col items-center justify-center bg-black/70 p-4"
           onClick={() => setEnlarged(null)}
         >
           <p className="mb-2 font-sans text-sm font-semibold text-white">{enlarged.label}</p>
           <img src={enlarged.src} alt={enlarged.label} className="max-h-[80vh] max-w-full rounded-lg bg-white" />
+          <button type="button" onClick={() => setEnlarged(null)} autoFocus className={`${btn.secondary} mt-3`}>
+            Close (Esc)
+          </button>
         </div>
       )}
     </section>
