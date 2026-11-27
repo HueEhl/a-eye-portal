@@ -4,6 +4,7 @@ import { db } from '../../firebase';
 import { useClinicId } from '../../hooks/useClinicId';
 import { btn, input, card, tabList, tab } from '../../components/ui';
 import { formatTimestamp, formatDateString } from '../../utils/formatDate';
+import { urgencyLabel, urgencyBadgeClass } from '../../utils/urgency';
 
 const STATUS_META = [
   { value: 'booked', label: 'Upcoming' },
@@ -399,9 +400,14 @@ export default function AppointmentsList() {
                           <span className="font-sans text-sm font-semibold text-ink-900">
                             {cacheEntry.condition?.cond_name || cacheEntry.screening.scr_condition}
                           </span>
-                          <span className="rounded-full bg-amber-500/10 px-2.5 py-0.5 font-sans text-xs font-semibold text-amber-600">
-                            {cacheEntry.screening.scr_urgencyLevel}
-                          </span>
+                          {cacheEntry.screening.scr_urgencyLevel && (
+                            <span
+                              title={`Urgency: ${urgencyLabel(cacheEntry.screening.scr_urgencyLevel)}`}
+                              className={`whitespace-nowrap rounded-full border px-2.5 py-0.5 font-sans text-xs font-semibold ${urgencyBadgeClass(cacheEntry.screening.scr_urgencyLevel)}`}
+                            >
+                              {urgencyLabel(cacheEntry.screening.scr_urgencyLevel)}
+                            </span>
+                          )}
                         </div>
                         <p className="font-sans text-xs text-slate-600">
                           Confidence: {formatConfidence(cacheEntry.screening.scr_confidence)} · Scanned {formatTimestamp(cacheEntry.screening.scr_date)}
