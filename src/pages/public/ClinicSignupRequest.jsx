@@ -3,11 +3,21 @@ import { Link } from 'react-router-dom';
 import { collection, doc, writeBatch, serverTimestamp, query, where, getDocs } from 'firebase/firestore';
 import { db } from '../../firebase';
 import { geocodeAddress } from '../../utils/geocode';
+import ListEditor from '../../components/ListEditor';
 
 const MAX_FILE_BYTES = 10 * 1024 * 1024; // raw photo size; it gets shrunk before saving
 const ALLOWED_TYPES = ['image/jpeg', 'image/png'];
 const MAX_DATA_CHARS = 600000; // keeps each document safely under Firestore's 1 MB limit
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const ABOUT_MAX = 500;
+
+// Whole number of years from the text box, or null if it isn't one
+function parseYears(text) {
+  const t = text.trim();
+  if (!/^\d{1,3}$/.test(t)) return null;
+  const n = Number(t);
+  return n <= 200 ? n : null;
+}
 
 // Everything the application still needs before it can be submitted, in plain words.
 function getMissingItems(form, files, agreed) {
@@ -17,6 +27,9 @@ function getMissingItems(form, files, agreed) {
   if (!form.clin_contactNum.trim()) missing.push('contact number');
   if (!form.clin_contactEmail.trim()) missing.push('contact email');
   else if (!EMAIL_PATTERN.test(form.clin_contactEmail.trim())) missing.push('a valid contact email');
+  if (parseYears(form.clin_yearsOperating) === null) missing.push('years in operation (a whole number)');
+  if (form.clin_services.length === 0) missing.push('at least one service');
+  if (form.clin_doctors.length === 0) missing.push('at least one doctor');
   if (!files.permit) missing.push('Business Permit');
   if (!files.prc) missing.push('PRC license');
   if (!agreed) missing.push('agreement to the Terms and Conditions');
@@ -70,6 +83,10 @@ export default function ClinicSignupRequest() {
     clin_address: '',
     clin_contactNum: '',
     clin_contactEmail: '',
+    clin_yearsOperating: '',
+    clin_services: [],
+    clin_doctors: [],
+    clin_about: '',
   });
   const [files, setFiles] = useState({ permit: null, prc: null, doh: null });
   const [agreed, setAgreed] = useState(false);
@@ -114,6 +131,10 @@ export default function ClinicSignupRequest() {
       clin_address: form.clin_address.trim(),
       clin_contactNum: form.clin_contactNum.trim(),
       clin_contactEmail: form.clin_contactEmail.trim(),
+      clin_yearsOperating: parseYears(form.clin_yearsOperating),
+      clin_services: form.clin_services,
+      clin_doctors: form.clin_doctors,
+      ...(form.clin_about.trim() ? { clin_about: form.clin_about.trim() } : {}),
     };
 
     setSubmitting(true);
@@ -260,6 +281,56 @@ export default function ClinicSignupRequest() {
               className="mt-1.5 w-full rounded-lg border border-paper-300 bg-white px-3.5 py-2.5 font-sans text-sm text-ink-900 outline-none focus:border-ink-500 focus:ring-2 focus:ring-ink-500/20"
               placeholder="Where we'll send your login details if approved"
             />
+          </div>
+
+          <div>
+            <label htmlFor="clin_yearsOperating" className="block font-sans text-sm font-medium text-ink-900">
+              Years in operation
+            </label>
+            <input
+              id="clin_yearsOperating"
+              name="clin_yearsOperating"
+              type="number"
+              inputMode="numeric"
+              min="0"
+              step="1"
+              value={form.clin_yearsOperating}
+              onChange={handleChange}
+              className="mt-1.5 w-full rounded-lg border border-paper-300 bg-white px-3.5 py-2.5 font-sans text-sm text-ink-900 outline-none focus:border-ink-500 focus:ring-2 focus:ring-ink-500/20"
+              placeholder="e.g. 5 (use 0 if under a year)"
+            />
+          </div>
+
+          <ListEditor
+            label="Eye services offered"
+            items={form.clin_services}
+            onChange={(items) => setForm((prev) => ({ ...prev, clin_services: items }))}
+            placeholder="e.g. Eye exam"
+          />
+
+          <ListEditor
+            label="Doctors / ophthalmologists"
+            items={form.clin_doctors}
+            onChange={(items) => setForm((prev) => ({ ...prev, clin_doctors: items }))}
+            placeholder="e.g. Dr. Maria Santos"
+          />
+
+          <div>
+            <label htmlFor="clin_about" className="block font-sans text-sm font-medium text-ink-900">
+              About the clinic <span className="text-xs font-normal text-slate-400">(optional)</span>
+            </label>
+            <textarea
+              id="clin_about"
+              name="clin_about"
+              rows={3}
+              maxLength={ABOUT_MAX}
+              value={form.clin_about}
+              onChange={handleChange}
+              className="mt-1.5 w-full rounded-lg border border-paper-300 bg-white px-3.5 py-2.5 font-sans text-sm text-ink-900 outline-none focus:border-ink-500 focus:ring-2 focus:ring-ink-500/20"
+            />
+            <p className="mt-1 text-right font-sans text-xs text-slate-400">
+              {form.clin_about.length}/{ABOUT_MAX}
+            </p>
           </div>
 
           </div>
