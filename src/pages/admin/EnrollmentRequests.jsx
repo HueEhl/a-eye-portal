@@ -15,7 +15,7 @@ function isSoftDeleted(clinic) {
 
 function shortList(items, max = 3) {
   const list = Array.isArray(items) ? items : [];
-  if (list.length === 0) return '—';
+  if (list.length === 0) return 'Not provided';
   const extra = list.length - max;
   return list.slice(0, max).join(', ') + (extra > 0 ? ` +${extra} more` : '');
 }
@@ -602,11 +602,23 @@ export default function EnrollmentRequests() {
                         {clinic.clin_contactNum} · {clinic.clin_contactEmail}
                       </p>
                       <p className="mt-1 font-sans text-xs text-slate-600">
-                        Doctors: {shortList(clinic.clin_doctors)}
+                        Years in operation:{' '}
+                        {typeof clinic.clin_yearsOperating === 'number'
+                          ? clinic.clin_yearsOperating
+                          : 'Not provided'}
+                      </p>
+                      {/* Pending requests show the full lists so the admin can check them before approving */}
+                      <p className="font-sans text-xs text-slate-600">
+                        Doctors: {shortList(clinic.clin_doctors, activeTab === 'pending' ? Infinity : 3)}
                       </p>
                       <p className="font-sans text-xs text-slate-600">
-                        Services: {shortList(clinic.clin_services)}
+                        Services: {shortList(clinic.clin_services, activeTab === 'pending' ? Infinity : 3)}
                       </p>
+                      {activeTab === 'pending' && clinic.clin_about && (
+                        <p className="mt-1 max-w-prose whitespace-pre-line font-sans text-xs text-slate-600">
+                          About: {clinic.clin_about}
+                        </p>
+                      )}
                       {clinic.clin_status === 'approved' && (
                         <p className="font-sans text-xs text-slate-600">
                           {clinic.clin_firstPaymentAt
