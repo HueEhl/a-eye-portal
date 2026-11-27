@@ -5,6 +5,7 @@ import ScreeningInsights from './ScreeningInsights';
 import PaymentInsights from './PaymentInsights';
 import { collection, query, where, onSnapshot, doc, writeBatch, serverTimestamp, getDocs, getDoc, updateDoc } from 'firebase/firestore';
 import { COMMISSION_PER_APPT } from '../../utils/billing';
+import { btn, input, card } from '../../components/ui';
 
 const REMINDER_NOTE_MAX = 300;
 
@@ -265,7 +266,7 @@ export default function CommissionReports() {
   }, {});
 
   return (
-    <section className="rounded-xl border border-paper-300 bg-white p-6 shadow-sm">
+    <section className={card}>
       <h3 className="font-display text-lg text-ink-900">Reports</h3>
       <p className="mt-1 font-sans text-sm text-slate-600">
         Aggregated totals only — no individual screening, appointment, or payment records.
@@ -309,14 +310,14 @@ export default function CommissionReports() {
                         <button
                           onClick={() => handleResolveDispute(a, true)}
                           disabled={resolvingId === a.id}
-                          className="rounded-lg border border-sage-500/40 bg-sage-500/10 px-3 py-1.5 font-sans text-xs font-semibold text-sage-600 transition hover:bg-sage-500/20 disabled:opacity-50"
+                          className={btn.approve}
                         >
                           Count as completed
                         </button>
                         <button
                           onClick={() => handleResolveDispute(a, false)}
                           disabled={resolvingId === a.id}
-                          className="rounded-lg border border-paper-300 px-3 py-1.5 font-sans text-xs font-medium text-ink-900 hover:bg-paper-100 disabled:opacity-50"
+                          className={btn.secondary}
                         >
                           Dismiss
                         </button>
@@ -368,7 +369,7 @@ export default function CommissionReports() {
                         <button
                           onClick={() => handleVerify(s)}
                           disabled={verifyingId === s.id}
-                          className="rounded-lg border border-sage-500/40 bg-sage-500/10 px-3 py-1.5 font-sans text-xs font-semibold text-sage-600 transition hover:bg-sage-500/20 disabled:opacity-50"
+                          className={btn.approve}
                         >
                           {verifyingId === s.id ? 'Verifying…' : 'Verify & mark as paid'}
                         </button>
@@ -468,7 +469,7 @@ export default function CommissionReports() {
                         {owed > 0 && draft === undefined && (
                           <button
                             onClick={() => openReminder(c.id, owed, unsettledCount)}
-                            className="rounded-lg border border-paper-300 px-3 py-1.5 font-sans text-xs font-medium text-ink-900 hover:bg-paper-100"
+                            className={btn.secondary}
                           >
                             Send reminder
                           </button>
@@ -488,7 +489,7 @@ export default function CommissionReports() {
                           <button
                             onClick={() => handleMarkPaid(c.id)}
                             disabled={updatingClinId === c.id}
-                            className="rounded-lg border border-sage-500/40 bg-sage-500/10 px-3 py-1.5 font-sans text-xs font-semibold text-sage-600 transition hover:bg-sage-500/20 disabled:opacity-50"
+                            className={btn.approve}
                           >
                             Mark as Paid
                           </button>
@@ -510,20 +511,20 @@ export default function CommissionReports() {
                           maxLength={REMINDER_NOTE_MAX}
                           value={draft}
                           onChange={(e) => setReminderDrafts((prev) => ({ ...prev, [c.id]: e.target.value }))}
-                          className="mt-1 w-full rounded-lg border border-paper-300 bg-white px-3 py-2 font-sans text-sm text-ink-900 outline-none focus:border-ink-500 focus:ring-2 focus:ring-ink-500/20"
+                          className={`${input} mt-1`}
                         />
                         <div className="mt-2 flex gap-2">
                           <button
                             onClick={() => handleSendReminder(c.id)}
                             disabled={sendingReminderId === c.id}
-                            className="rounded-lg bg-ink-900 px-3 py-1.5 font-sans text-xs font-semibold text-paper-100 transition hover:bg-ink-700 disabled:opacity-50"
+                            className={btn.primary}
                           >
                             {sendingReminderId === c.id ? 'Sending…' : 'Send'}
                           </button>
                           <button
                             onClick={() => closeReminder(c.id)}
                             disabled={sendingReminderId === c.id}
-                            className="rounded-lg border border-paper-300 px-3 py-1.5 font-sans text-xs font-medium text-ink-900 hover:bg-paper-100 disabled:opacity-50"
+                            className={btn.secondary}
                           >
                             Cancel
                           </button>

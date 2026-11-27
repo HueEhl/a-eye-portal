@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { collection, onSnapshot, doc, updateDoc } from 'firebase/firestore';
 import { db } from '../../firebase';
+import { btn, input, card } from '../../components/ui';
 
 export default function ConditionReferenceData() {
   const [conditions, setConditions] = useState([]);
@@ -64,7 +65,7 @@ export default function ConditionReferenceData() {
   }
 
   return (
-    <section className="rounded-xl border border-paper-300 bg-white p-6 shadow-sm">
+    <section className={card}>
       <h3 className="font-display text-lg text-ink-900">Condition reference data</h3>
       <p className="mt-1 font-sans text-sm text-slate-600">
         Edit the description and guidance shown for each condition. The
@@ -102,7 +103,7 @@ export default function ConditionReferenceData() {
                       type="text"
                       value={draft.cond_name}
                       onChange={(e) => handleFieldChange(c.id, 'cond_name', e.target.value)}
-                      className="mt-1 w-full rounded-lg border border-paper-300 bg-white px-3 py-2 font-sans text-sm text-ink-900 outline-none focus:border-ink-500 focus:ring-2 focus:ring-ink-500/20"
+                      className={`${input} mt-1`}
                     />
                   </div>
 
@@ -114,7 +115,7 @@ export default function ConditionReferenceData() {
                       value={draft.cond_description}
                       onChange={(e) => handleFieldChange(c.id, 'cond_description', e.target.value)}
                       rows={2}
-                      className="mt-1 w-full rounded-lg border border-paper-300 bg-white px-3 py-2 font-sans text-sm text-ink-900 outline-none focus:border-ink-500 focus:ring-2 focus:ring-ink-500/20"
+                      className={`${input} mt-1`}
                     />
                   </div>
 
@@ -126,7 +127,7 @@ export default function ConditionReferenceData() {
                       value={draft.cond_recommendation}
                       onChange={(e) => handleFieldChange(c.id, 'cond_recommendation', e.target.value)}
                       rows={2}
-                      className="mt-1 w-full rounded-lg border border-paper-300 bg-white px-3 py-2 font-sans text-sm text-ink-900 outline-none focus:border-ink-500 focus:ring-2 focus:ring-ink-500/20"
+                      className={`${input} mt-1`}
                     />
                   </div>
                 </div>
@@ -134,7 +135,7 @@ export default function ConditionReferenceData() {
                 <button
                   onClick={() => handleSave(c.id)}
                   disabled={savingId === c.id}
-                  className="mt-4 rounded-lg bg-ink-900 px-4 py-2 font-sans text-xs font-semibold text-paper-100 transition hover:bg-ink-700 disabled:cursor-not-allowed disabled:opacity-50"
+                  className={`${btn.primary} mt-4`}
                 >
                   {savedId === c.id ? 'Saved!' : savingId === c.id ? 'Saving…' : 'Save changes'}
                 </button>

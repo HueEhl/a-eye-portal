@@ -5,6 +5,7 @@ import { db } from '../../firebase';
 import { secondaryAuth } from '../../firebaseSecondary';
 import { formatTimestamp } from '../../utils/formatDate';
 import { geocodeAddress, wait } from '../../utils/geocode';
+import { btn, input, card, tabList, tab } from '../../components/ui';
 
 const TABS = ['pending', 'approved', 'deactivated', 'rejected', 'deleted'];
 
@@ -66,6 +67,14 @@ function ApplicationDocuments({ clinic }) {
   const [docError, setDocError] = useState('');
   const [enlarged, setEnlarged] = useState(null);
 
+  // Esc closes the enlarged document
+  useEffect(() => {
+    if (!enlarged) return;
+    const onKey = (e) => e.key === 'Escape' && setEnlarged(null);
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [enlarged]);
+
   const keys = Array.isArray(clinic.clin_documents) ? clinic.clin_documents : [];
   const missingRequired = clinic.clin_status === 'pending' && !hasRequiredDocs(clinic);
 
@@ -97,12 +106,8 @@ function ApplicationDocuments({ clinic }) {
       {keys.length === 0 ? (
         <p className="font-sans text-xs text-slate-400">No documents on file for this clinic.</p>
       ) : (
-        <button
-          type="button"
-          onClick={handleToggle}
-          className="rounded-lg border border-paper-300 px-3 py-1.5 font-sans text-xs font-medium text-ink-900 hover:bg-paper-100"
-        >
-          {open ? 'Hide documents' : `View documents (${keys.length})`}
+        <button type="button" onClick={handleToggle} aria-expanded={open} className={btn.secondary}>
+          {open ? '▾ Hide documents' : `▸ View documents (${keys.length})`}
         </button>
       )}
 
@@ -142,6 +147,9 @@ function ApplicationDocuments({ clinic }) {
 
       {enlarged && (
         <div
+          role="dialog"
+          aria-modal="true"
+          aria-label={DOC_LABELS[enlarged.id] ?? enlarged.id}
           className="fixed inset-0 z-50 flex flex-col items-center justify-center bg-black/70 p-4"
           onClick={() => setEnlarged(null)}
         >
@@ -153,11 +161,8 @@ function ApplicationDocuments({ clinic }) {
             alt={DOC_LABELS[enlarged.id] ?? enlarged.id}
             className="max-h-[80vh] max-w-full rounded-lg bg-white"
           />
-          <button
-            type="button"
-            className="mt-3 rounded-lg bg-white px-4 py-1.5 font-sans text-xs font-semibold text-ink-900"
-          >
-            Close
+          <button type="button" onClick={() => setEnlarged(null)} autoFocus className={`${btn.secondary} mt-3`}>
+            Close (Esc)
           </button>
         </div>
       )}
@@ -440,43 +445,42 @@ export default function EnrollmentRequests() {
   const isManageable = activeTab === 'approved' || activeTab === 'deactivated';
 
   return (
-    <section className="rounded-xl border border-paper-300 bg-white p-6 shadow-sm">
-      <h3 className="font-display text-lg text-ink-900">Clinic enrollment</h3>
-      <p className="mt-1 font-sans text-sm text-slate-600">
-        Review clinics applying to join. Approving creates the clinic's
-        login and emails them a link to set their password.
-      </p>
-
-      <div className="mt-3">
-        <div className="flex flex-wrap items-center gap-3">
+    <section className={card}>
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+        <div>
+          <h3 className="font-display text-lg text-ink-900">Clinic enrollment</h3>
+          <p className="mt-1 font-sans text-sm text-slate-600">
+            Review clinics applying to join. Approving creates the clinic's
+            login and emails them a link to set their password.
+          </p>
+        </div>
+        <div className="shrink-0 sm:text-right">
           <button
             onClick={handleBackfillCoordinates}
             disabled={backfilling}
-            className="rounded-lg border border-paper-300 px-3 py-1.5 font-sans text-xs font-medium text-ink-900 hover:bg-paper-100 disabled:opacity-50"
+            title="Puts approved clinics without a map pin on the patient app's map, using their address."
+            className={btn.secondary}
           >
             {backfilling ? 'Adding map locations…' : 'Add missing map locations'}
           </button>
-          {backfillStatus && <span className="font-sans text-xs text-slate-600">{backfillStatus}</span>}
+          <p className="mt-1 max-w-[16rem] font-sans text-xs text-slate-400 sm:ml-auto">
+            {backfillStatus || 'For approved clinics without a map pin.'}
+          </p>
         </div>
-        <p className="mt-1 font-sans text-xs text-slate-400">
-          Puts approved clinics without a map pin on the patient app's map, using their address.
-        </p>
       </div>
 
-      <div className="mt-5 flex gap-1 border-b border-paper-300">
-        {TABS.map((tab) => {
-          const count = clinics.filter((c) => inTab(c, tab)).length;
+      <div className={tabList} role="tablist">
+        {TABS.map((t) => {
+          const count = clinics.filter((c) => inTab(c, t)).length;
           return (
             <button
-              key={tab}
-              onClick={() => setActiveTab(tab)}
-              className={`px-3.5 py-2 font-sans text-sm font-medium capitalize transition ${
-                activeTab === tab
-                  ? 'border-b-2 border-ink-900 text-ink-900'
-                  : 'text-slate-400 hover:text-ink-900'
-              }`}
+              key={t}
+              role="tab"
+              aria-selected={activeTab === t}
+              onClick={() => setActiveTab(t)}
+              className={`${tab(activeTab === t)} capitalize`}
             >
-              {tab} <span className="text-xs">({count})</span>
+              {t} <span className="text-xs">({count})</span>
             </button>
           );
         })}
@@ -514,14 +518,14 @@ export default function EnrollmentRequests() {
                         value={draft.clin_name}
                         onChange={(e) => handleEditFieldChange(clinic.id, 'clin_name', e.target.value)}
                         placeholder="Clinic name"
-                        className="w-full rounded-lg border border-paper-300 bg-white px-3 py-1.5 font-sans text-sm text-ink-900 outline-none focus:border-ink-500 focus:ring-2 focus:ring-ink-500/20"
+                        className={input}
                       />
                       <input
                         type="text"
                         value={draft.clin_address}
                         onChange={(e) => handleEditFieldChange(clinic.id, 'clin_address', e.target.value)}
                         placeholder="Address"
-                        className="w-full rounded-lg border border-paper-300 bg-white px-3 py-1.5 font-sans text-sm text-ink-900 outline-none focus:border-ink-500 focus:ring-2 focus:ring-ink-500/20"
+                        className={input}
                       />
                       <div className="grid gap-2 sm:grid-cols-2">
                         <input
@@ -529,27 +533,27 @@ export default function EnrollmentRequests() {
                           value={draft.clin_contactNum}
                           onChange={(e) => handleEditFieldChange(clinic.id, 'clin_contactNum', e.target.value)}
                           placeholder="Contact number"
-                          className="w-full rounded-lg border border-paper-300 bg-white px-3 py-1.5 font-sans text-sm text-ink-900 outline-none focus:border-ink-500 focus:ring-2 focus:ring-ink-500/20"
+                          className={input}
                         />
                         <input
                           type="email"
                           value={draft.clin_contactEmail}
                           onChange={(e) => handleEditFieldChange(clinic.id, 'clin_contactEmail', e.target.value)}
                           placeholder="Contact email"
-                          className="w-full rounded-lg border border-paper-300 bg-white px-3 py-1.5 font-sans text-sm text-ink-900 outline-none focus:border-ink-500 focus:ring-2 focus:ring-ink-500/20"
+                          className={input}
                         />
                       </div>
                       <div className="flex gap-2">
                         <button
                           onClick={() => handleSaveEdit(clinic.id)}
                           disabled={savingEditId === clinic.id}
-                          className="rounded-lg bg-ink-900 px-3 py-1.5 font-sans text-xs font-semibold text-paper-100 transition hover:bg-ink-700 disabled:opacity-50"
+                          className={btn.primary}
                         >
                           {savingEditId === clinic.id ? 'Saving…' : 'Save'}
                         </button>
                         <button
                           onClick={() => setEditingId(null)}
-                          className="rounded-lg border border-paper-300 px-3 py-1.5 font-sans text-xs font-medium text-slate-600 hover:bg-paper-100"
+                          className={btn.secondary}
                         >
                           Cancel
                         </button>
@@ -590,14 +594,14 @@ export default function EnrollmentRequests() {
                         onClick={() => handleCreateLogin(clinic, { approve: true })}
                         disabled={updatingId === clinic.id || accountBusyId === clinic.id || !hasRequiredDocs(clinic)}
                         title={hasRequiredDocs(clinic) ? 'Approves the clinic and emails them a link to set their password' : 'Business Permit and PRC license required'}
-                        className="rounded-lg border border-sage-500/40 bg-sage-500/10 px-3 py-1.5 font-sans text-xs font-semibold text-sage-600 transition hover:bg-sage-500/20 disabled:cursor-not-allowed disabled:opacity-50"
+                        className={btn.approve}
                       >
                         {accountBusyId === clinic.id ? 'Approving…' : 'Approve'}
                       </button>
                       <button
                         onClick={() => handleDecision(clinic.id, 'rejected')}
                         disabled={updatingId === clinic.id || accountBusyId === clinic.id}
-                        className="rounded-lg border border-rust-500/40 bg-rust-500/10 px-3 py-1.5 font-sans text-xs font-semibold text-rust-600 transition hover:bg-rust-500/20 disabled:opacity-50"
+                        className={btn.danger}
                       >
                         Reject
                       </button>
@@ -608,7 +612,7 @@ export default function EnrollmentRequests() {
                     <div className="flex flex-wrap gap-2">
                       <button
                         onClick={() => startEdit(clinic)}
-                        className="rounded-lg border border-paper-300 px-3 py-1.5 font-sans text-xs font-medium text-ink-900 hover:bg-paper-100"
+                        className={btn.secondary}
                       >
                         Edit
                       </button>
@@ -616,7 +620,7 @@ export default function EnrollmentRequests() {
                         <button
                           onClick={() => handleDecision(clinic.id, 'deactivated')}
                           disabled={updatingId === clinic.id}
-                          className="rounded-lg border border-rust-500/40 bg-rust-500/10 px-3 py-1.5 font-sans text-xs font-semibold text-rust-600 transition hover:bg-rust-500/20 disabled:opacity-50"
+                          className={btn.danger}
                         >
                           Deactivate
                         </button>
@@ -624,7 +628,7 @@ export default function EnrollmentRequests() {
                         <button
                           onClick={() => handleDecision(clinic.id, 'approved')}
                           disabled={updatingId === clinic.id}
-                          className="rounded-lg border border-sage-500/40 bg-sage-500/10 px-3 py-1.5 font-sans text-xs font-semibold text-sage-600 transition hover:bg-sage-500/20 disabled:opacity-50"
+                          className={btn.approve}
                         >
                           Reactivate
                         </button>
@@ -650,7 +654,7 @@ export default function EnrollmentRequests() {
                           <button
                             onClick={() => handleResendLoginEmail(clinic)}
                             disabled={accountBusyId === clinic.id}
-                            className="rounded-lg border border-paper-300 bg-white px-3 py-1.5 font-sans text-xs font-medium text-ink-900 hover:bg-paper-100 disabled:opacity-50"
+                            className={btn.secondary}
                           >
                             {accountBusyId === clinic.id ? 'Sending…' : 'Resend login email'}
                           </button>
@@ -665,7 +669,7 @@ export default function EnrollmentRequests() {
                           <button
                             onClick={() => handleCreateLogin(clinic, { approve: false })}
                             disabled={accountBusyId === clinic.id}
-                            className="rounded-lg bg-ink-900 px-3 py-1.5 font-sans text-xs font-semibold text-paper-100 transition hover:bg-ink-700 disabled:cursor-not-allowed disabled:opacity-50"
+                            className={btn.primary}
                           >
                             {accountBusyId === clinic.id ? 'Creating…' : 'Create login & send email'}
                           </button>
@@ -692,7 +696,7 @@ export default function EnrollmentRequests() {
                     <button
                       onClick={() => handleSoftDelete(clinic)}
                       disabled={updatingId === clinic.id}
-                      className="rounded-lg border border-rust-500/30 bg-transparent px-3 py-1 font-sans text-xs font-medium text-rust-600 transition hover:bg-rust-500/10 disabled:opacity-50"
+                      className={btn.dangerQuiet}
                     >
                       Delete
                     </button>
@@ -706,14 +710,14 @@ export default function EnrollmentRequests() {
                       <button
                         onClick={() => handleRestore(clinic)}
                         disabled={updatingId === clinic.id}
-                        className="rounded-lg border border-sage-500/40 bg-sage-500/10 px-3 py-1 font-sans text-xs font-semibold text-sage-600 transition hover:bg-sage-500/20 disabled:opacity-50"
+                        className={btn.approve}
                       >
                         Restore
                       </button>
                       <button
                         onClick={() => handleDeleteClinic(clinic)}
                         disabled={updatingId === clinic.id}
-                        className="rounded-lg border border-rust-500/30 bg-transparent px-3 py-1 font-sans text-xs font-medium text-rust-600 transition hover:bg-rust-500/10 disabled:opacity-50"
+                        className={btn.dangerQuiet}
                       >
                         Delete permanently
                       </button>

@@ -1,5 +1,6 @@
 import { downloadCsv } from '../../utils/csv';
 import { last12Months, monthKey } from '../../utils/months';
+import { btn } from '../../components/ui';
 
 export default function PaymentInsights({ payments, clinics, onClose }) {
   const months = last12Months();
@@ -67,13 +68,13 @@ export default function PaymentInsights({ payments, clinics, onClose }) {
         <div className="flex gap-2">
           <button
             onClick={handleDownload}
-            className="rounded-lg bg-ink-900 px-3 py-1.5 font-sans text-xs font-semibold text-paper-100 transition hover:bg-ink-700"
+            className={btn.primary}
           >
             Download CSV
           </button>
           <button
             onClick={onClose}
-            className="rounded-lg border border-paper-300 px-3 py-1.5 font-sans text-xs font-medium text-ink-900 hover:bg-paper-100"
+            className={btn.secondary}
           >
             Close
           </button>

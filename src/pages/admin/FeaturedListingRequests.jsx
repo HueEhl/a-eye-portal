@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { collection, query, where, onSnapshot, doc, updateDoc, writeBatch, serverTimestamp } from 'firebase/firestore';
 import { db } from '../../firebase';
+import { btn, card } from '../../components/ui';
 
 const FEATURED_LISTING_FEE = 300;
 
@@ -156,7 +157,7 @@ export default function FeaturedListingRequests() {
     .filter(({ clinic, session }) => session || clinic.clin_featuredStatus === 'awaiting_verification');
 
   return (
-    <section className="rounded-xl border border-paper-300 bg-white p-6 shadow-sm">
+    <section className={card}>
       <h3 className="font-display text-lg text-ink-900">Featured listing</h3>
       <p className="mt-1 font-sans text-sm text-slate-600">
         Clinics pay the ₱{FEATURED_LISTING_FEE} fee by card. Check each payment, then verify it to make the listing live.
@@ -208,7 +209,7 @@ export default function FeaturedListingRequests() {
                         <button
                           onClick={() => handleVerify(c, session)}
                           disabled={updatingId === c.id}
-                          className="rounded-lg border border-sage-500/40 bg-sage-500/10 px-3 py-1.5 font-sans text-xs font-semibold text-sage-600 transition hover:bg-sage-500/20 disabled:opacity-50"
+                          className={btn.approve}
                         >
                           Verify
                         </button>
@@ -216,7 +217,7 @@ export default function FeaturedListingRequests() {
                       <button
                         onClick={() => handleReject(c, session)}
                         disabled={updatingId === c.id}
-                        className="rounded-lg border border-rust-500/40 bg-rust-500/10 px-3 py-1.5 font-sans text-xs font-semibold text-rust-600 transition hover:bg-rust-500/20 disabled:opacity-50"
+                        className={btn.danger}
                       >
                         {session ? 'Reject' : 'Reset'}
                       </button>
@@ -246,7 +247,7 @@ export default function FeaturedListingRequests() {
                       <button
                         onClick={() => handleCancelListing(c)}
                         disabled={updatingId === c.id}
-                        className="rounded-lg border border-rust-500/40 bg-rust-500/10 px-3 py-1.5 font-sans text-xs font-semibold text-rust-600 transition hover:bg-rust-500/20 disabled:opacity-50"
+                        className={btn.danger}
                       >
                         Cancel listing
                       </button>

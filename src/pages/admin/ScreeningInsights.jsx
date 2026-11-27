@@ -3,6 +3,7 @@ import { collection, getDocs } from 'firebase/firestore';
 import { db } from '../../firebase';
 import { downloadCsv } from '../../utils/csv';
 import { last12Months, monthKey } from '../../utils/months';
+import { btn } from '../../components/ui';
 
 // Field names are tried in order. If your screenings use different names, add them here.
 const DATE_FIELDS = ['scr_dateCreated', 'scr_date', 'scr_createdAt', 'createdAt', 'timestamp'];
@@ -127,13 +128,13 @@ export default function ScreeningInsights({ onClose }) {
           <button
             onClick={handleDownload}
             disabled={!rows}
-            className="rounded-lg bg-ink-900 px-3 py-1.5 font-sans text-xs font-semibold text-paper-100 transition hover:bg-ink-700 disabled:opacity-50"
+            className={btn.primary}
           >
             Download CSV
           </button>
           <button
             onClick={onClose}
-            className="rounded-lg border border-paper-300 px-3 py-1.5 font-sans text-xs font-medium text-ink-900 hover:bg-paper-100"
+            className={btn.secondary}
           >
             Close
           </button>
