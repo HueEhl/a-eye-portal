@@ -24,7 +24,7 @@ export default function ClinicFeedback() {
     setSubmitting(true);
     try {
       await addDoc(collection(db, 'feedback'), {
-        user_id: currentUser.uid,
+        usr_id: currentUser.uid, // same field name the app and the feedback rule use
         appt_id: null,
         feed_type: 'app',
         feed_rating: null,
