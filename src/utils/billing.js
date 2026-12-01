@@ -14,6 +14,24 @@ export function computeOwed({ completedIds, payments, sessions }) {
       .filter((s) => s.type !== 'featured' && s.status === 'awaiting_verification')
       .flatMap((s) => s.appt_ids ?? [])
   );
-  const unsettledCount = completedIds.filter((id) => !settledIds.has(id) && !reservedIds.has(id)).length;
-  return { owed: unsettledCount * COMMISSION_PER_APPT, unsettledCount };
+  const unsettledIds = completedIds.filter((id) => !settledIds.has(id) && !reservedIds.has(id));
+  const unsettledCount = unsettledIds.length;
+  return { owed: unsettledCount * COMMISSION_PER_APPT, unsettledCount, unsettledIds };
+}
+
+export const PAYMENT_DUE_DAYS = 7;
+
+// When commission for a completed appointment is due: 7 days after it was marked completed.
+// The completion time is the appointment's updatedAt (set when the clinic marks it completed);
+// older appointments without it fall back to the appointment date.
+export function commissionDueDate(appt) {
+  let base = null;
+  if (appt?.updatedAt?.toDate) base = appt.updatedAt.toDate();
+  else if (typeof appt?.appt_date === 'string') {
+    const [y, m, d] = appt.appt_date.split('-').map(Number);
+    base = new Date(y, m - 1, d);
+  }
+  if (!base) return null;
+  const due = new Date(base.getFullYear(), base.getMonth(), base.getDate() + PAYMENT_DUE_DAYS);
+  return due;
 }

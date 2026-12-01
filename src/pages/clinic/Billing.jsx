@@ -4,8 +4,8 @@ import { collection, query, where, onSnapshot, doc } from 'firebase/firestore';
 import { db } from '../../firebase';
 import { useAuth } from '../../context/AuthContext';
 import { useClinicId } from '../../hooks/useClinicId';
-import { formatTimestamp } from '../../utils/formatDate';
-import { COMMISSION_PER_APPT, computeOwed } from '../../utils/billing';
+import { formatTimestamp, formatDateString } from '../../utils/formatDate';
+import { COMMISSION_PER_APPT, computeOwed, commissionDueDate } from '../../utils/billing';
 import { card } from '../../components/ui';
 
 const BILLING_URL = import.meta.env.VITE_BILLING_URL;
@@ -16,6 +16,7 @@ export default function Billing() {
   const [searchParams] = useSearchParams();
 
   const [completedIds, setCompletedIds] = useState([]);
+  const [completedAppts, setCompletedAppts] = useState({}); // id -> appointment, for due dates
   const [payments, setPayments] = useState([]);
   const [sessions, setSessions] = useState([]);
   const [firstPaymentAt, setFirstPaymentAt] = useState(null);
@@ -34,6 +35,7 @@ export default function Billing() {
       ),
       (snap) => {
         setCompletedIds(snap.docs.map((d) => d.id));
+        setCompletedAppts(Object.fromEntries(snap.docs.map((d) => [d.id, d.data()])));
         setReady((r) => ({ ...r, appts: true }));
       },
       (err) => {
@@ -126,7 +128,16 @@ export default function Billing() {
   sessions.forEach((s) => {
     if (s.receipt_url) receiptBySession[s.id] = s.receipt_url;
   });
-  const { owed, unsettledCount } = computeOwed({ completedIds, payments, sessions });
+  const { owed, unsettledCount, unsettledIds } = computeOwed({ completedIds, payments, sessions });
+
+  // Unpaid appointments with their due date, earliest due first
+  const todayStart = new Date(new Date().getFullYear(), new Date().getMonth(), new Date().getDate());
+  const unpaidRows = unsettledIds
+    .map((id) => {
+      const appt = completedAppts[id];
+      return { id, date: appt?.appt_date, due: commissionDueDate(appt) };
+    })
+    .sort((a, b) => (a.due?.getTime() ?? 0) - (b.due?.getTime() ?? 0));
   // Returned from Stripe, but the server has not recorded the payment yet
   const confirming = Boolean(searchParams.get('paid')) && awaitingAmount === 0 && owed > 0;
   const totalPaid = payments.reduce((sum, p) => sum + (p.pay_amt ?? 0), 0);
@@ -262,6 +273,31 @@ export default function Billing() {
           </p>
         </div>
       </div>
+
+      {unpaidRows.length > 0 && (
+        <div className="mt-4 rounded-lg border border-paper-300">
+          <p className="border-b border-paper-300 px-4 py-2 font-sans text-xs font-semibold uppercase tracking-wide text-slate-600">
+            Unpaid appointments · due 7 days after completion
+          </p>
+          <ul className="max-h-64 divide-y divide-paper-300 overflow-y-auto">
+            {unpaidRows.map((r) => {
+              const overdue = r.due && r.due < todayStart;
+              return (
+                <li key={r.id} className="flex flex-wrap items-center justify-between gap-2 px-4 py-2 font-sans text-xs">
+                  <span className="text-ink-900">
+                    {r.date ? formatDateString(r.date) : 'Appointment'} · ₱{COMMISSION_PER_APPT}
+                  </span>
+                  <span className={overdue ? 'font-semibold text-rust-600' : 'text-slate-600'}>
+                    {r.due
+                      ? `${overdue ? 'Overdue since' : 'Due by'} ${r.due.toLocaleDateString('en-PH', { month: 'short', day: 'numeric', year: 'numeric' })}`
+                      : 'Due date unknown'}
+                  </span>
+                </li>
+              );
+            })}
+          </ul>
+        </div>
+      )}
 
       <div className="mt-5">
         <button

@@ -120,6 +120,8 @@ export default function AppointmentsList() {
     try {
       await updateDoc(doc(db, 'appointments', appointmentId), {
         appt_status: status,
+        // When it was marked; Billing counts the 7-day payment due date from this
+        updatedAt: serverTimestamp(),
         // The patient app uses this to ask the patient whether they really missed it
         ...(status === 'no-show' ? { appt_noShowAt: serverTimestamp() } : {}),
       });
