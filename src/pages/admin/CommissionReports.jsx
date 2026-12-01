@@ -212,7 +212,6 @@ export default function CommissionReports() {
       await updateDoc(doc(db, 'appointments', appt.id), {
         ...(countAsCompleted ? { appt_status: 'completed', updatedAt: serverTimestamp() } : {}),
         appt_disputeResolved: true,
-        appt_disputeResolvedAt: serverTimestamp(),
       });
     } catch (err) {
       console.error(err);
