@@ -4,6 +4,7 @@ import { collection, doc, writeBatch, serverTimestamp, query, where, getDocs } f
 import { db } from '../../firebase';
 import { geocodeAddress } from '../../utils/geocode';
 import ListEditor from '../../components/ListEditor';
+import { emailDomainExists } from '../../utils/emailDomain';
 
 const MAX_FILE_BYTES = 10 * 1024 * 1024; // raw photo size; it gets shrunk before saving
 const ALLOWED_TYPES = ['image/jpeg', 'image/png'];
@@ -139,6 +140,14 @@ export default function ClinicSignupRequest() {
 
     setSubmitting(true);
     try {
+      if (!(await emailDomainExists(cleanForm.clin_contactEmail))) {
+        setError(
+          `The email domain "${cleanForm.clin_contactEmail.split('@').pop()}" doesn't seem to exist. Check the contact email for typos.`
+        );
+        setSubmitting(false);
+        return;
+      }
+
       const dupeQuery = query(
         collection(db, 'clinics'),
         where('clin_contactEmail', '==', cleanForm.clin_contactEmail),
