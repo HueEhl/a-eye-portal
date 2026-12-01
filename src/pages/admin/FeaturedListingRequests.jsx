@@ -78,7 +78,6 @@ export default function FeaturedListingRequests() {
         pay_date: serverTimestamp(),
         pay_method: 'stripe',
         pay_sessionId: session.id,
-        pay_type: 'featured',
       });
       batch.update(doc(db, 'payment_sessions', session.id), {
         status: 'verified',

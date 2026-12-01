@@ -4,7 +4,7 @@ import { formatTimestamp, formatDateString } from '../../utils/formatDate';
 import ScreeningInsights from './ScreeningInsights';
 import PaymentInsights from './PaymentInsights';
 import { collection, query, where, onSnapshot, doc, writeBatch, serverTimestamp, getDocs, getDoc, updateDoc } from 'firebase/firestore';
-import { COMMISSION_PER_APPT } from '../../utils/billing';
+import { COMMISSION_PER_APPT, isFeaturedPayment } from '../../utils/billing';
 import { btn, input, card } from '../../components/ui';
 import { formatPhMobile } from '../../utils/phone';
 
@@ -271,8 +271,8 @@ export default function CommissionReports() {
   );
 
   // Featured listing fees are not commission, so they get their own total
-  const commissionDocs = billingDocs.filter((p) => p.pay_type !== 'featured');
-  const featuredDocs = billingDocs.filter((p) => p.pay_type === 'featured');
+  const commissionDocs = billingDocs.filter((p) => !isFeaturedPayment(p));
+  const featuredDocs = billingDocs.filter((p) => isFeaturedPayment(p));
   const totalFeaturedFees = featuredDocs.reduce((sum, p) => sum + (p.pay_amt ?? 0), 0);
   const featuredByClinic = featuredDocs.reduce((acc, p) => {
     acc[p.clin_id] = (acc[p.clin_id] ?? 0) + (p.pay_amt ?? 0);

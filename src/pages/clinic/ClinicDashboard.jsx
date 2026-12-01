@@ -5,7 +5,7 @@ import { db } from '../../firebase';
 import { useAuth } from '../../context/AuthContext';
 import { useClinicId } from '../../hooks/useClinicId';
 import { getMissingProfileItems } from '../../utils/clinicProfile';
-import { computeOwed } from '../../utils/billing';
+import { computeOwed, isFeaturedPayment } from '../../utils/billing';
 import DashboardLayout from '../../components/DashboardLayout';
 import ForcedPasswordChange from './ForcedPasswordChange';
 import { btn } from '../../components/ui';
@@ -132,7 +132,7 @@ export default function ClinicDashboard() {
   // Show the reminder only if it was sent after the clinic's latest commission payment
   const lastPaidMillis = Math.max(
     0,
-    ...payments.filter((p) => p.pay_type !== 'featured').map((p) => p.pay_date?.toMillis?.() ?? 0)
+    ...payments.filter((p) => !isFeaturedPayment(p)).map((p) => p.pay_date?.toMillis?.() ?? 0)
   );
   const showReminder = owed > 0 && reminder && (reminder.at.toMillis?.() ?? 0) > lastPaidMillis;
 

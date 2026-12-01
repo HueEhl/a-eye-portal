@@ -5,7 +5,7 @@ import { db } from '../../firebase';
 import { useAuth } from '../../context/AuthContext';
 import { useClinicId } from '../../hooks/useClinicId';
 import { formatTimestamp, formatDateString } from '../../utils/formatDate';
-import { COMMISSION_PER_APPT, computeOwed, commissionDueDate } from '../../utils/billing';
+import { COMMISSION_PER_APPT, computeOwed, commissionDueDate, isFeaturedPayment } from '../../utils/billing';
 import { card } from '../../components/ui';
 
 const BILLING_URL = import.meta.env.VITE_BILLING_URL;
@@ -50,7 +50,7 @@ export default function Billing() {
       (snap) => {
         // Featured listing fees are shown on the Featured Listing page, not here
         setPayments(
-          snap.docs.map((d) => ({ id: d.id, ...d.data() })).filter((p) => p.pay_type !== 'featured')
+          snap.docs.map((d) => ({ id: d.id, ...d.data() })).filter((p) => !isFeaturedPayment(p))
         );
         setReady((r) => ({ ...r, pays: true }));
       },

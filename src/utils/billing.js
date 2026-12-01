@@ -1,12 +1,17 @@
 export const COMMISSION_PER_APPT = 50;
 
+// A featured listing payment is the only kind of payment that isn't for an appointment
+export function isFeaturedPayment(p) {
+  return !p?.appt_id;
+}
+
 // What a clinic still owes in commission. Featured listing fees are never counted.
 //   completedIds: ids of the clinic's completed appointments
 //   payments:     the clinic's `payment` docs
 //   sessions:     the clinic's `payment_sessions` docs
 export function computeOwed({ completedIds, payments, sessions }) {
   const settledIds = new Set(
-    payments.filter((p) => p.pay_type !== 'featured').map((p) => p.appt_id)
+    payments.filter((p) => !isFeaturedPayment(p)).map((p) => p.appt_id)
   );
   // Appointments inside a card payment that is waiting for the admin to verify it
   const reservedIds = new Set(
