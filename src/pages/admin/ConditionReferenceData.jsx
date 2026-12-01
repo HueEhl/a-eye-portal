@@ -1,9 +1,11 @@
 import { useEffect, useState } from 'react';
 import { collection, onSnapshot, doc, updateDoc } from 'firebase/firestore';
 import { db } from '../../firebase';
-import { btn, input, card } from '../../components/ui';
+import { reauthenticateWithCredential, EmailAuthProvider } from 'firebase/auth';
+import { useAuth } from '../../context/AuthContext';
+import { btn, input, label, card } from '../../components/ui';
 
-export default function ConditionReferenceData() {
+function ConditionEditor() {
   const [conditions, setConditions] = useState([]);
   const [drafts, setDrafts] = useState({});
   const [loading, setLoading] = useState(true);
@@ -144,6 +146,72 @@ export default function ConditionReferenceData() {
           })
         )}
       </div>
+    </section>
+  );
+}
+
+// Remembered until the page is refreshed or a different admin signs in
+let unlockedForUid = null;
+
+// Asks the admin to re-enter their password before showing the condition editor
+export default function ConditionReferenceData() {
+  const { currentUser } = useAuth();
+  const [unlocked, setUnlocked] = useState(unlockedForUid === currentUser?.uid);
+  const [password, setPassword] = useState('');
+  const [checking, setChecking] = useState(false);
+  const [error, setError] = useState('');
+
+  if (unlocked) return <ConditionEditor />;
+
+  async function handleUnlock(e) {
+    e.preventDefault();
+    if (!password) {
+      setError('Enter your password.');
+      return;
+    }
+    setChecking(true);
+    setError('');
+    try {
+      const credential = EmailAuthProvider.credential(currentUser.email, password);
+      await reauthenticateWithCredential(currentUser, credential);
+      unlockedForUid = currentUser.uid;
+      setUnlocked(true);
+    } catch (err) {
+      console.error(err);
+      setError(
+        err.code === 'auth/wrong-password' || err.code === 'auth/invalid-credential'
+          ? 'Password is incorrect.'
+          : 'Could not check your password. Try again.'
+      );
+    } finally {
+      setChecking(false);
+    }
+  }
+
+  return (
+    <section className={card}>
+      <h3 className="font-display text-lg text-ink-900">Condition reference</h3>
+      <p className="mt-1 font-sans text-sm text-slate-600">
+        These descriptions are shown to patients. Enter your password to continue.
+      </p>
+      <form onSubmit={handleUnlock} className="mt-5 max-w-sm space-y-3" noValidate>
+        <div>
+          <label htmlFor="conditionsPassword" className={label}>Password</label>
+          <input
+            id="conditionsPassword"
+            type="password"
+            autoComplete="current-password"
+            autoFocus
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            className={`${input} mt-1`}
+          />
+        </div>
+        {error && <p role="alert" className="font-sans text-xs text-rust-600">{error}</p>}
+        <button type="submit" disabled={checking} className={btn.primary}>
+          {checking ? 'Checking…' : 'Continue'}
+        </button>
+      </form>
     </section>
   );
 }
