@@ -179,9 +179,6 @@ export default function EnrollmentRequests() {
   const [accountBusyId, setAccountBusyId] = useState(null);
   const [accountMessages, setAccountMessages] = useState({}); // clinicId -> { type: 'ok' | 'error', text }
   const [notice, setNotice] = useState('');
-  const [editingId, setEditingId] = useState(null);
-  const [editDrafts, setEditDrafts] = useState({});
-  const [savingEditId, setSavingEditId] = useState(null);
   const [backfilling, setBackfilling] = useState(false);
   const [backfillStatus, setBackfillStatus] = useState('');
   const [search, setSearch] = useState('');
@@ -370,44 +367,6 @@ export default function EnrollmentRequests() {
     }
   }
 
-  function startEdit(clinic) {
-    setEditingId(clinic.id);
-    setEditDrafts((prev) => ({
-      ...prev,
-      [clinic.id]: {
-        clin_name: clinic.clin_name ?? '',
-        clin_address: clinic.clin_address ?? '',
-        clin_contactNum: clinic.clin_contactNum ?? '',
-        clin_contactEmail: clinic.clin_contactEmail ?? '',
-      },
-    }));
-  }
-
-  function handleEditFieldChange(clinicId, field, value) {
-    setEditDrafts((prev) => ({
-      ...prev,
-      [clinicId]: { ...prev[clinicId], [field]: value },
-    }));
-  }
-
-  async function handleSaveEdit(clinicId) {
-    setSavingEditId(clinicId);
-    setError('');
-    try {
-      const original = clinics.find((c) => c.id === clinicId);
-      const addressChanged = editDrafts[clinicId].clin_address !== original?.clin_address;
-      const coords = addressChanged ? await geocodeAddress(editDrafts[clinicId].clin_address) : null;
-
-      await updateDoc(doc(db, 'clinics', clinicId), { ...editDrafts[clinicId], ...(coords || {}) });
-      setEditingId(null);
-    } catch (err) {
-      console.error(err);
-      setError('Could not save changes. Try again.');
-    } finally {
-      setSavingEditId(null);
-    }
-  }
-
   async function handleBackfillCoordinates() {
     setBackfilling(true);
     const missing = clinics.filter(
@@ -540,61 +499,10 @@ export default function EnrollmentRequests() {
           </p>
         ) : (
           visible.map((clinic) => {
-            const isEditing = editingId === clinic.id;
-            const draft = editDrafts[clinic.id];
 
             return (
               <div key={clinic.id} className="rounded-lg border border-paper-300 p-4">
                 <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-                  {isEditing ? (
-                    <div className="flex-1 space-y-2">
-                      <input
-                        type="text"
-                        value={draft.clin_name}
-                        onChange={(e) => handleEditFieldChange(clinic.id, 'clin_name', e.target.value)}
-                        placeholder="Clinic name"
-                        className={input}
-                      />
-                      <input
-                        type="text"
-                        value={draft.clin_address}
-                        onChange={(e) => handleEditFieldChange(clinic.id, 'clin_address', e.target.value)}
-                        placeholder="Address"
-                        className={input}
-                      />
-                      <div className="grid gap-2 sm:grid-cols-2">
-                        <input
-                          type="tel"
-                          value={draft.clin_contactNum}
-                          onChange={(e) => handleEditFieldChange(clinic.id, 'clin_contactNum', e.target.value)}
-                          placeholder="Contact number"
-                          className={input}
-                        />
-                        <input
-                          type="email"
-                          value={draft.clin_contactEmail}
-                          onChange={(e) => handleEditFieldChange(clinic.id, 'clin_contactEmail', e.target.value)}
-                          placeholder="Contact email"
-                          className={input}
-                        />
-                      </div>
-                      <div className="flex gap-2">
-                        <button
-                          onClick={() => handleSaveEdit(clinic.id)}
-                          disabled={savingEditId === clinic.id}
-                          className={btn.primary}
-                        >
-                          {savingEditId === clinic.id ? 'Saving…' : 'Save'}
-                        </button>
-                        <button
-                          onClick={() => setEditingId(null)}
-                          className={btn.secondary}
-                        >
-                          Cancel
-                        </button>
-                      </div>
-                    </div>
-                  ) : (
                     <div>
                       <p className="font-sans text-sm font-semibold text-ink-900">{clinic.clin_name}</p>
                       <p className="font-sans text-xs text-slate-600">{clinic.clin_address}</p>
@@ -633,7 +541,6 @@ export default function EnrollmentRequests() {
                           : ''}
                       </p>
                     </div>
-                  )}
 
                   {activeTab === 'pending' && (
                     <div className="flex flex-wrap gap-2">
@@ -655,14 +562,8 @@ export default function EnrollmentRequests() {
                     </div>
                   )}
 
-                  {isManageable && !isEditing && (
+                  {isManageable && (
                     <div className="flex flex-wrap gap-2">
-                      <button
-                        onClick={() => startEdit(clinic)}
-                        className={btn.secondary}
-                      >
-                        Edit
-                      </button>
                       {activeTab === 'approved' ? (
                         <button
                           onClick={() => handleDecision(clinic.id, 'deactivated')}
