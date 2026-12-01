@@ -5,6 +5,7 @@ import { db } from '../../firebase';
 import { secondaryAuth } from '../../firebaseSecondary';
 import { formatTimestamp } from '../../utils/formatDate';
 import { geocodeAddress, wait } from '../../utils/geocode';
+import { docLabel, docSortValue } from '../../utils/clinicDocs';
 import { btn, input, card, tabList, tab } from '../../components/ui';
 
 const TABS = ['pending', 'approved', 'deactivated', 'rejected', 'deleted'];
@@ -48,12 +49,6 @@ function loginEmailFailureReason(err) {
 }
 
 const REQUIRED_DOCS = ['permit', 'prc'];
-const DOC_ORDER = ['permit', 'prc', 'doh'];
-const DOC_LABELS = {
-  permit: "Business Permit",
-  prc: 'PRC License',
-  doh: 'DOH License to Operate',
-};
 
 function hasRequiredDocs(clinic) {
   const keys = Array.isArray(clinic.clin_documents) ? clinic.clin_documents : [];
@@ -91,7 +86,7 @@ function ApplicationDocuments({ clinic }) {
     try {
       const snap = await getDocs(collection(db, 'clinics', clinic.id, 'documents'));
       const loaded = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
-      loaded.sort((a, b) => DOC_ORDER.indexOf(a.id) - DOC_ORDER.indexOf(b.id));
+      loaded.sort((a, b) => docSortValue(a.id) - docSortValue(b.id));
       setImages(loaded);
     } catch (err) {
       console.error(err);
@@ -132,11 +127,11 @@ function ApplicationDocuments({ clinic }) {
                 >
                   <img
                     src={img.doc_data}
-                    alt={DOC_LABELS[img.id] ?? img.id}
+                    alt={docLabel(img.id, clinic.clin_doctors)}
                     className="h-28 w-auto rounded-lg border border-paper-300 object-cover transition hover:shadow-md"
                   />
                   <span className="mt-1 block font-sans text-xs text-slate-600">
-                    {DOC_LABELS[img.id] ?? img.id}
+                    {docLabel(img.id, clinic.clin_doctors)}
                   </span>
                 </button>
               ))}
@@ -149,16 +144,16 @@ function ApplicationDocuments({ clinic }) {
         <div
           role="dialog"
           aria-modal="true"
-          aria-label={DOC_LABELS[enlarged.id] ?? enlarged.id}
+          aria-label={docLabel(enlarged.id, clinic.clin_doctors)}
           className="fixed inset-0 z-50 flex flex-col items-center justify-center bg-black/70 p-4"
           onClick={() => setEnlarged(null)}
         >
           <p className="mb-2 font-sans text-sm font-semibold text-white">
-            {clinic.clin_name} — {DOC_LABELS[enlarged.id] ?? enlarged.id}
+            {clinic.clin_name} — {docLabel(enlarged.id, clinic.clin_doctors)}
           </p>
           <img
             src={enlarged.doc_data}
-            alt={DOC_LABELS[enlarged.id] ?? enlarged.id}
+            alt={docLabel(enlarged.id, clinic.clin_doctors)}
             className="max-h-[80vh] max-w-full rounded-lg bg-white"
           />
           <button type="button" onClick={() => setEnlarged(null)} autoFocus className={`${btn.secondary} mt-3`}>

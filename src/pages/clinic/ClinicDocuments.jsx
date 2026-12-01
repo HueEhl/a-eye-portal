@@ -5,12 +5,21 @@ import { useClinicId } from '../../hooks/useClinicId';
 import { compressImage } from '../../utils/compressImage';
 import { formatTimestamp } from '../../utils/formatDate';
 import { btn, card } from '../../components/ui';
+import { prcKey, MAX_DOCTORS } from '../../utils/clinicDocs';
 
-const SLOTS = [
-  { key: 'permit', label: "Mayor's / Business Permit (current year)", required: true },
-  { key: 'prc', label: 'PRC license of the attending physician', required: true },
-  { key: 'doh', label: 'DOH License to Operate (if applicable)', required: false },
-];
+// Permit, then one PRC license per doctor (named from clin_doctors), then DOH
+function slotsFor(doctors) {
+  const names = Array.isArray(doctors) && doctors.length > 0 ? doctors : [null];
+  return [
+    { key: 'permit', label: "Mayor's / Business Permit (current year)", required: true },
+    ...names.slice(0, MAX_DOCTORS).map((name, i) => ({
+      key: prcKey(i),
+      label: name ? `PRC license: ${name}` : 'PRC license of the attending physician',
+      required: true,
+    })),
+    { key: 'doh', label: 'DOH License to Operate (if applicable)', required: false },
+  ];
+}
 const ALLOWED_TYPES = ['image/jpeg', 'image/png'];
 const MAX_FILE_BYTES = 10 * 1024 * 1024;
 
@@ -20,6 +29,17 @@ export default function ClinicDocuments() {
   const [busyKey, setBusyKey] = useState(null);
   const [error, setError] = useState('');
   const [enlarged, setEnlarged] = useState(null);
+  const [doctors, setDoctors] = useState([]);
+
+  // Doctor names decide how many PRC license slots to show
+  useEffect(() => {
+    if (!clinId) return;
+    return onSnapshot(
+      doc(db, 'clinics', clinId),
+      (snap) => setDoctors(snap.data()?.clin_doctors ?? []),
+      (err) => console.error(err)
+    );
+  }, [clinId]);
 
   // Esc closes the enlarged document
   useEffect(() => {
@@ -96,7 +116,7 @@ export default function ClinicDocuments() {
       )}
 
       <div className="mt-5 space-y-4">
-        {SLOTS.map(({ key, label, required }) => {
+        {slotsFor(doctors).map(({ key, label, required }) => {
           const current = docs[key];
           return (
             <div key={key} className="flex flex-wrap items-center gap-4 rounded-lg border border-paper-300 p-3">
