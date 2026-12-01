@@ -18,6 +18,21 @@ import { formatDateString, todayDateString, isPastDateString } from '../../utils
 
 const DEFAULT_SLOTS = 10;
 
+// Same day keys the Profile page saves in clin_operatingSchedule (getDay(): 0 = Sunday)
+const DAY_KEYS = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'];
+const DAY_NAMES = ['Sundays', 'Mondays', 'Tuesdays', 'Wednesdays', 'Thursdays', 'Fridays', 'Saturdays'];
+
+// Weekday of a "YYYY-MM-DD" string, read in local time
+function weekdayOf(dateString) {
+  const [y, m, d] = dateString.split('-').map(Number);
+  return new Date(y, m - 1, d).getDay();
+}
+
+function isOpenOn(schedule, dateString) {
+  const day = schedule?.[DAY_KEYS[weekdayOf(dateString)]];
+  return Boolean(day && day.open && day.close);
+}
+
 export default function AvailabilityManager() {
   const { clinId, loading: loadingClinId, error: clinIdError } = useClinicId();
 
@@ -31,6 +46,7 @@ export default function AvailabilityManager() {
   const [editingDate, setEditingDate] = useState(null);
   const [editSlots, setEditSlots] = useState('');
   const [error, setError] = useState('');
+  const [schedule, setSchedule] = useState(null); // clin_operatingSchedule, null if never set
 
   useEffect(() => {
     if (!clinId) return;
@@ -45,6 +61,7 @@ export default function AvailabilityManager() {
           const list = data.clin_availDates ?? [];
           setDates([...list].sort());
           setSlotCapacity(data.clin_slotCapacity ?? {});
+          setSchedule(data.clin_operatingSchedule ?? null);
         } else {
           setError('No clinic profile found for this account. Contact your administrator.');
         }
@@ -85,6 +102,13 @@ export default function AvailabilityManager() {
 
     if (dates.includes(newDate)) {
       setError('That date is already on your list.');
+      return;
+    }
+
+    if (schedule && !isOpenOn(schedule, newDate)) {
+      setError(
+        `Your clinic is closed on ${DAY_NAMES[weekdayOf(newDate)]}. Pick another date, or change your operating hours in Profile first.`
+      );
       return;
     }
 
