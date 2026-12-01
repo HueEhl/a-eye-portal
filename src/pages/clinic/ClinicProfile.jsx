@@ -240,13 +240,17 @@ export default function ClinicProfile() {
             />
           </div>
           <div>
-            <label className="block font-sans text-xs font-medium text-ink-900">Contact email</label>
+            <label className="block font-sans text-xs font-medium text-ink-900">Email (also your sign-in email)</label>
             <input
               type="email"
               value={draft.clin_contactEmail}
-              onChange={(e) => handleChange('clin_contactEmail', e.target.value)}
-              className={`${input} mt-1`}
+              readOnly
+              aria-describedby="email-note"
+              className="mt-1 w-full cursor-not-allowed rounded-lg border border-paper-300 bg-paper-100 px-3 py-2 font-sans text-sm text-slate-600 outline-none"
             />
+            <p id="email-note" className="mt-1 font-sans text-xs text-slate-400">
+              To change it, contact your A-Eye administrator.
+            </p>
           </div>
         </div>
 

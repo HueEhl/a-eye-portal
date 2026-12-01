@@ -201,6 +201,16 @@ export default function EnrollmentRequests() {
     return unsubscribe;
   }, []);
 
+  // A clinic has a login when a users document with role "clinic" points at it
+  const [clinicIdsWithLogin, setClinicIdsWithLogin] = useState(() => new Set());
+  useEffect(() => {
+    return onSnapshot(
+      query(collection(db, 'users'), where('role', '==', 'clinic')),
+      (snap) => setClinicIdsWithLogin(new Set(snap.docs.map((d) => d.data().clin_id).filter(Boolean))),
+      (err) => console.error(err)
+    );
+  }, []);
+
   async function handleDecision(clinicId, status) {
     setUpdatingId(clinicId);
     try {
@@ -288,7 +298,7 @@ export default function EnrollmentRequests() {
     setNotice('');
     setAccountMessage(clinic.id, null, '');
     if (!email) {
-      setAccountMessage(clinic.id, 'error', 'This clinic has no contact email. Edit the clinic to add one first.');
+      setAccountMessage(clinic.id, 'error', 'This clinic has no email on file.');
       return;
     }
 
@@ -304,18 +314,16 @@ export default function EnrollmentRequests() {
         mustChangePassword: false,
       });
 
-      await updateDoc(doc(db, 'clinics', clinic.id), {
-        ...(approve ? { clin_status: 'approved' } : {}),
-        clin_accountCreated: true,
-        clin_loginEmail: email,
-      });
+      if (approve) {
+        await updateDoc(doc(db, 'clinics', clinic.id), { clin_status: 'approved' });
+      }
     } catch (err) {
       console.error(err);
       let message = 'Could not create the login. Try again.';
       if (err.code === 'auth/email-already-in-use') {
         message = `${email} already has an A-Eye login, probably left over from a deleted clinic. Remove it in Firebase Console > Authentication > Users, then try again.`;
       } else if (err.code === 'auth/invalid-email') {
-        message = `${email} is not a valid email address. Edit the clinic to fix the contact email.`;
+        message = `${email} is not a valid email address.`;
       } else if (loginCreated) {
         message = `A login for ${email} was created but could not be linked to this clinic. Remove it in Firebase Console > Authentication > Users, then try again.`;
       }
@@ -344,10 +352,10 @@ export default function EnrollmentRequests() {
   }
 
   async function handleResendLoginEmail(clinic) {
-    const email = clinic.clin_loginEmail;
+    const email = (clinic.clin_contactEmail || '').trim();
     setAccountMessage(clinic.id, null, '');
     if (!email) {
-      setAccountMessage(clinic.id, 'error', 'No login email is recorded for this clinic.');
+      setAccountMessage(clinic.id, 'error', 'This clinic has no email on file.');
       return;
     }
     setAccountBusyId(clinic.id);
@@ -403,7 +411,7 @@ export default function EnrollmentRequests() {
     .filter(
       (c) =>
         !searchTerm ||
-        [c.clin_name, c.clin_address, c.clin_contactEmail, c.clin_loginEmail].some((v) =>
+        [c.clin_name, c.clin_address, c.clin_contactEmail].some((v) =>
           String(v || '').toLowerCase().includes(searchTerm)
         )
     );
@@ -581,10 +589,10 @@ export default function EnrollmentRequests() {
 
                 {isManageable && (
                   <div className="mt-3 rounded-lg bg-paper-200 px-3 py-3">
-                    {clinic.clin_accountCreated ? (
+                    {clinicIdsWithLogin.has(clinic.id) ? (
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <p className="font-sans text-xs text-slate-600">
-                          Login email: <strong className="text-ink-900">{clinic.clin_loginEmail}</strong>
+                          Sign-in email: <strong className="text-ink-900">{clinic.clin_contactEmail}</strong>
                           {' · '}
                           {clinic.clin_firstSignInAt
                             ? `First signed in ${formatTimestamp(clinic.clin_firstSignInAt)}`
@@ -603,7 +611,7 @@ export default function EnrollmentRequests() {
                     ) : (
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <p className="font-sans text-xs text-slate-600">
-                          No login yet. This sends a link to <strong className="text-ink-900">{clinic.clin_contactEmail || 'the contact email'}</strong> so the clinic can set its own password.
+                          No login yet. This sends a link to <strong className="text-ink-900">{clinic.clin_contactEmail || 'the clinic email'}</strong> so the clinic can set its own password.
                         </p>
                         {activeTab === 'approved' && (
                           <button
