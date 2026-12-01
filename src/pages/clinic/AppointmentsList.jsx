@@ -5,6 +5,7 @@ import { useClinicId } from '../../hooks/useClinicId';
 import { btn, input, card, tabList, tab } from '../../components/ui';
 import { formatTimestamp, formatDateString, todayDateString } from '../../utils/formatDate';
 import { urgencyLabel, urgencyBadgeClass } from '../../utils/urgency';
+import { formatPhMobile, telHref } from '../../utils/phone';
 
 const STATUS_META = [
   { value: 'booked', label: 'Upcoming' },
@@ -46,6 +47,7 @@ function patientFromUserDoc(data) {
     age: typeof data?.usr_age === 'number' ? data.usr_age : MISSING,
     sex: data?.usr_sex || MISSING,
     email: data?.usr_email || '',
+    mobile: formatPhMobile(data?.usr_contactNum),
   };
 }
 
@@ -322,6 +324,16 @@ export default function AppointmentsList() {
                     </p>
                     <p className="font-sans text-xs text-slate-600">
                       Age: {patient?.age ?? MISSING} · Sex: {patient?.sex ?? MISSING}
+                    </p>
+                    <p className="font-sans text-xs text-slate-600">
+                      Mobile:{' '}
+                      {patient?.mobile ? (
+                        <a href={telHref(patient.mobile)} className="text-ink-900 underline hover:no-underline">
+                          {patient.mobile}
+                        </a>
+                      ) : (
+                        'No mobile number'
+                      )}
                     </p>
                     <p className="font-sans text-xs text-slate-600">
                       Email:{' '}

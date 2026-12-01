@@ -6,6 +6,7 @@ import PaymentInsights from './PaymentInsights';
 import { collection, query, where, onSnapshot, doc, writeBatch, serverTimestamp, getDocs, getDoc, updateDoc } from 'firebase/firestore';
 import { COMMISSION_PER_APPT } from '../../utils/billing';
 import { btn, input, card } from '../../components/ui';
+import { formatPhMobile } from '../../utils/phone';
 
 const REMINDER_NOTE_MAX = 300;
 
@@ -233,7 +234,7 @@ export default function CommissionReports() {
     Promise.all(
       missing.map((id) =>
         getDoc(doc(db, 'users', id))
-          .then((snap) => [id, [snap.data()?.usr_contactNum, snap.data()?.usr_email].filter(Boolean).join(' · ') || null])
+          .then((snap) => [id, [formatPhMobile(snap.data()?.usr_contactNum) || 'No mobile number', snap.data()?.usr_email].filter(Boolean).join(' · ')])
           .catch((err) => {
             console.error(err);
             return [id, null];
