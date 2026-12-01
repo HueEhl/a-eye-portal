@@ -22,6 +22,7 @@ export default function CommissionReports() {
   const [clinics, setClinics] = useState([]);
   const [allAppointments, setAllAppointments] = useState([]);
   const [resolvingId, setResolvingId] = useState(null);
+  const [patientEmails, setPatientEmails] = useState({}); // usr_id -> usr_email, for open disputes only
   const [billingDocs, setBillingDocs] = useState([]);
   const [sessions, setSessions] = useState([]);
   const [verifyingId, setVerifyingId] = useState(null);
@@ -224,6 +225,23 @@ export default function CommissionReports() {
     .filter((a) => a.appt_disputed === true && a.appt_disputeResolved !== true)
     .sort((a, b) => (a.appt_date ?? '').localeCompare(b.appt_date ?? ''));
 
+  // Patient email, shown only on open disputes so the admin can contact both sides
+  const disputeUserIds = [...new Set(disputes.map((a) => a.usr_id).filter(Boolean))].sort().join(',');
+  useEffect(() => {
+    const missing = disputeUserIds.split(',').filter((id) => id && !(id in patientEmails));
+    if (missing.length === 0) return;
+    Promise.all(
+      missing.map((id) =>
+        getDoc(doc(db, 'users', id))
+          .then((snap) => [id, snap.data()?.usr_email ?? null])
+          .catch((err) => {
+            console.error(err);
+            return [id, null];
+          })
+      )
+    ).then((pairs) => setPatientEmails((prev) => ({ ...prev, ...Object.fromEntries(pairs) })));
+  }, [disputeUserIds, patientEmails]);
+
   // No-show rate: no-shows out of appointments dated before today, leaving out cancelled ones
   const today = new Date().toLocaleDateString('en-CA'); // YYYY-MM-DD in local time
   const pastCountByClinic = {};
@@ -304,6 +322,17 @@ export default function CommissionReports() {
                         </p>
                         <p className="font-sans text-xs text-slate-600">
                           {formatDateString(a.appt_date)} · Status: {a.appt_status}
+                        </p>
+                        <p className="mt-1 break-words font-sans text-xs text-slate-600">
+                          Clinic: {[clinic?.clin_contactNum, clinic?.clin_contactEmail].filter(Boolean).join(' · ') || 'No contact on file'}
+                        </p>
+                        <p className="break-words font-sans text-xs text-slate-600">
+                          Patient:{' '}
+                          {!a.usr_id
+                            ? 'No email on file'
+                            : a.usr_id in patientEmails
+                            ? patientEmails[a.usr_id] || 'No email on file'
+                            : 'Loading…'}
                         </p>
                       </div>
                       <div className="flex flex-wrap gap-2">
