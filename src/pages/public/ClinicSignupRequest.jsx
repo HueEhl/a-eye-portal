@@ -3,7 +3,6 @@ import { Link } from 'react-router-dom';
 import { collection, doc, writeBatch, serverTimestamp, query, where, getDocs } from 'firebase/firestore';
 import { db } from '../../firebase';
 import { geocodeAddress } from '../../utils/geocode';
-import ListEditor from '../../components/ListEditor';
 import { emailDomainExists } from '../../utils/emailDomain';
 import { prcKey, MAX_DOCTORS } from '../../utils/clinicDocs';
 import { btn } from '../../components/ui';
@@ -38,7 +37,6 @@ function getMissingItems(form, files, doctors, agreed) {
   if (!form.clin_contactEmail.trim()) missing.push('contact email');
   else if (!EMAIL_PATTERN.test(form.clin_contactEmail.trim())) missing.push('a valid contact email');
   if (parseYears(form.clin_yearsOperating) === null) missing.push('years in operation (a whole number)');
-  if (form.clin_services.length === 0) missing.push('at least one service');
   if (!files.permit) missing.push('Business Permit');
   doctors.forEach((d, i) => {
     const who = d.name.trim() || `doctor ${i + 1}`;
@@ -97,7 +95,6 @@ export default function ClinicSignupRequest() {
     clin_contactNum: '',
     clin_contactEmail: '',
     clin_yearsOperating: '',
-    clin_services: [],
     clin_about: '',
   });
   const [files, setFiles] = useState({ permit: null, doh: null });
@@ -156,7 +153,6 @@ export default function ClinicSignupRequest() {
       clin_contactNum: form.clin_contactNum.trim(),
       clin_contactEmail: form.clin_contactEmail.trim(),
       clin_yearsOperating: parseYears(form.clin_yearsOperating),
-      clin_services: form.clin_services,
       clin_doctors: doctors.map((d) => d.name.trim()),
       ...(form.clin_about.trim() ? { clin_about: form.clin_about.trim() } : {}),
     };
@@ -337,13 +333,6 @@ export default function ClinicSignupRequest() {
               placeholder="e.g. 5 (use 0 if under a year)"
             />
           </div>
-
-          <ListEditor
-            label="Eye services offered"
-            items={form.clin_services}
-            onChange={(items) => setForm((prev) => ({ ...prev, clin_services: items }))}
-            placeholder="e.g. Eye exam"
-          />
 
           <div>
             <label htmlFor="clin_about" className="block font-sans text-sm font-medium text-ink-900">

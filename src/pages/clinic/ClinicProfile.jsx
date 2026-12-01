@@ -74,7 +74,6 @@ export default function ClinicProfile() {
     clin_contactEmail: '',
     clin_operatingSchedule: scheduleFromDoc(null),
     clin_yearsOperating: '',
-    clin_services: [],
     clin_doctors: [],
     clin_about: '',
   });
@@ -103,7 +102,6 @@ export default function ClinicProfile() {
           clin_contactEmail: data?.clin_contactEmail ?? '',
           clin_operatingSchedule: scheduleFromDoc(data?.clin_operatingSchedule),
           clin_yearsOperating: typeof data?.clin_yearsOperating === 'number' ? String(data.clin_yearsOperating) : '',
-          clin_services: Array.isArray(data?.clin_services) ? data.clin_services : [],
           clin_doctors: Array.isArray(data?.clin_doctors) ? data.clin_doctors : [],
           clin_about: data?.clin_about ?? '',
         });
@@ -337,13 +335,6 @@ export default function ClinicProfile() {
             />
           </div>
         </div>
-
-        <ListEditor
-          label="Services offered"
-          items={draft.clin_services}
-          onChange={(items) => handleChange('clin_services', items)}
-          placeholder="e.g. Eye exam"
-        />
 
         <ListEditor
           label="Doctors"

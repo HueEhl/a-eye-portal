@@ -27,7 +27,6 @@ export function getMissingProfileItems(clinic) {
   });
   if (!anyOpenDay) missing.push('operating hours (at least one open day)');
 
-  if (!hasNonEmptyItem(clinic?.clin_services)) missing.push('at least one service');
   if (!hasNonEmptyItem(clinic?.clin_doctors)) missing.push('at least one doctor');
   return missing;
 }

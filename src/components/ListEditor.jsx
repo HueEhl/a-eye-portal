@@ -4,7 +4,7 @@ import { btn, input } from './ui';
 const LIST_ITEM_MAX = 80;
 
 // Type an item, press Add (or Enter), and it shows as a removable chip.
-// Used for services and doctors on the clinic Profile and the signup form.
+// Used for the doctors list on the clinic Profile.
 export default function ListEditor({ label, items, onChange, placeholder }) {
   const [value, setValue] = useState('');
 

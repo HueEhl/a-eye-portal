@@ -514,9 +514,6 @@ export default function EnrollmentRequests() {
                       <p className="font-sans text-xs text-slate-600">
                         Doctors: {shortList(clinic.clin_doctors, activeTab === 'pending' ? Infinity : 3)}
                       </p>
-                      <p className="font-sans text-xs text-slate-600">
-                        Services: {shortList(clinic.clin_services, activeTab === 'pending' ? Infinity : 3)}
-                      </p>
                       {activeTab === 'pending' && clinic.clin_about && (
                         <p className="mt-1 max-w-prose whitespace-pre-line font-sans text-xs text-slate-600">
                           About: {clinic.clin_about}
