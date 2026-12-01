@@ -87,7 +87,6 @@ export default function FeaturedListingRequests() {
       batch.update(doc(db, 'clinics', clinic.id), {
         clin_featuredStatus: 'active',
         clin_featuredFeeStatus: 'paid',
-        clin_featuredFeeOwed: 0,
       });
       await batch.commit();
     } catch (err) {
