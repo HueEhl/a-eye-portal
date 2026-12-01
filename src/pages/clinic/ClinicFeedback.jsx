@@ -8,6 +8,8 @@ export default function ClinicFeedback() {
   const { currentUser } = useAuth();
 
   const [message, setMessage] = useState('');
+  const [rating, setRating] = useState(0);
+  const [hover, setHover] = useState(0);
   const [submitting, setSubmitting] = useState(false);
   const [submitted, setSubmitted] = useState(false);
   const [error, setError] = useState('');
@@ -16,6 +18,10 @@ export default function ClinicFeedback() {
     e.preventDefault();
     setError('');
 
+    if (!rating) {
+      setError('Please choose a star rating.');
+      return;
+    }
     if (!message.trim()) {
       setError('Please enter a message before submitting.');
       return;
@@ -27,11 +33,12 @@ export default function ClinicFeedback() {
         usr_id: currentUser.uid, // same field name the app and the feedback rule use
         appt_id: null,
         feed_type: 'app',
-        feed_rating: null,
+        feed_rating: rating,
         feed_message: message.trim(),
         feed_date: serverTimestamp(),
       });
       setMessage('');
+      setRating(0);
       setSubmitted(true);
       setTimeout(() => setSubmitted(false), 2500);
     } catch (err) {
@@ -50,6 +57,39 @@ export default function ClinicFeedback() {
       </p>
 
       <form onSubmit={handleSubmit} className="mt-5 space-y-3">
+        <div>
+          <p id="rating-label" className="font-sans text-xs font-medium text-ink-900">Your rating</p>
+          <div
+            role="radiogroup"
+            aria-labelledby="rating-label"
+            className="mt-1 flex items-center gap-1"
+            onMouseLeave={() => setHover(0)}
+          >
+            {[1, 2, 3, 4, 5].map((n) => {
+              const filled = n <= (hover || rating);
+              return (
+                <button
+                  key={n}
+                  type="button"
+                  role="radio"
+                  aria-checked={rating === n}
+                  aria-label={`${n} star${n > 1 ? 's' : ''}`}
+                  onClick={() => setRating(n)}
+                  onMouseEnter={() => setHover(n)}
+                  className={`text-3xl leading-none transition-colors ${
+                    filled ? 'text-amber-500' : 'text-paper-300 hover:text-amber-300'
+                  }`}
+                >
+                  ★
+                </button>
+              );
+            })}
+            {rating > 0 && (
+              <span className="ml-2 font-sans text-sm text-slate-600">{rating} of 5</span>
+            )}
+          </div>
+        </div>
+
         <textarea
           value={message}
           onChange={(e) => setMessage(e.target.value)}

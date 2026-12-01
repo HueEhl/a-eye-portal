@@ -64,7 +64,7 @@ export default function AccountSettings() {
         Currently signed in as <strong>{currentUser?.email}</strong>.
       </p>
 
-      <div className="mt-5 max-w-md">
+      <div className="mt-5">
         <form onSubmit={handleChangePassword} className="space-y-3 rounded-lg border border-paper-300 p-4">
           <p className="font-sans text-xs font-semibold uppercase tracking-wide text-slate-600">
             Change password
