@@ -3,7 +3,7 @@ import { collection, query, where, orderBy, onSnapshot, doc, updateDoc, getDoc, 
 import { db } from '../../firebase';
 import { useClinicId } from '../../hooks/useClinicId';
 import { btn, input, card, tabList, tab } from '../../components/ui';
-import { formatTimestamp, formatDateString } from '../../utils/formatDate';
+import { formatTimestamp, formatDateString, todayDateString } from '../../utils/formatDate';
 import { urgencyLabel, urgencyBadgeClass } from '../../utils/urgency';
 
 const STATUS_META = [
@@ -339,6 +339,12 @@ export default function AppointmentsList() {
                   </div>
 
                   {activeTab === 'booked' ? (
+                    // An outcome can only be marked on or after the appointment date
+                    appt.appt_date && appt.appt_date > todayDateString() ? (
+                      <p className="font-sans text-xs text-slate-400 sm:text-right">
+                        You can mark the outcome on {formatDateString(appt.appt_date)}.
+                      </p>
+                    ) : (
                     <div className="flex flex-wrap gap-2">
                       <button
                         onClick={() => handleSetStatus(appt.id, 'completed')}
@@ -355,6 +361,7 @@ export default function AppointmentsList() {
                         No-show
                       </button>
                     </div>
+                    )
                   ) : (
                     <div className="flex flex-col items-start gap-1 sm:items-end">
                       <span
