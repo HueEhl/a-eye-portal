@@ -22,7 +22,7 @@ export default function CommissionReports() {
   const [clinics, setClinics] = useState([]);
   const [allAppointments, setAllAppointments] = useState([]);
   const [resolvingId, setResolvingId] = useState(null);
-  const [patientEmails, setPatientEmails] = useState({}); // usr_id -> usr_email, for open disputes only
+  const [patientEmails, setPatientEmails] = useState({}); // usr_id -> "phone · email", for open disputes only
   const [billingDocs, setBillingDocs] = useState([]);
   const [sessions, setSessions] = useState([]);
   const [verifyingId, setVerifyingId] = useState(null);
@@ -233,7 +233,7 @@ export default function CommissionReports() {
     Promise.all(
       missing.map((id) =>
         getDoc(doc(db, 'users', id))
-          .then((snap) => [id, snap.data()?.usr_email ?? null])
+          .then((snap) => [id, [snap.data()?.usr_contactNum, snap.data()?.usr_email].filter(Boolean).join(' · ') || null])
           .catch((err) => {
             console.error(err);
             return [id, null];
@@ -329,9 +329,9 @@ export default function CommissionReports() {
                         <p className="break-words font-sans text-xs text-slate-600">
                           Patient:{' '}
                           {!a.usr_id
-                            ? 'No email on file'
+                            ? 'No contact on file'
                             : a.usr_id in patientEmails
-                            ? patientEmails[a.usr_id] || 'No email on file'
+                            ? patientEmails[a.usr_id] || 'No contact on file'
                             : 'Loading…'}
                         </p>
                       </div>
