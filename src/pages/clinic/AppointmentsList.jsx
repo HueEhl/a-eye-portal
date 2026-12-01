@@ -45,6 +45,7 @@ function patientFromUserDoc(data) {
     name: data?.usr_fullName || joined || MISSING,
     age: typeof data?.usr_age === 'number' ? data.usr_age : MISSING,
     sex: data?.usr_sex || MISSING,
+    email: data?.usr_email || '',
   };
 }
 
@@ -319,6 +320,16 @@ export default function AppointmentsList() {
                     </p>
                     <p className="font-sans text-xs text-slate-600">
                       Age: {patient?.age ?? MISSING} · Sex: {patient?.sex ?? MISSING}
+                    </p>
+                    <p className="font-sans text-xs text-slate-600">
+                      Email:{' '}
+                      {patient?.email ? (
+                        <a href={`mailto:${patient.email}`} className="text-ink-900 underline hover:no-underline">
+                          {patient.email}
+                        </a>
+                      ) : (
+                        MISSING
+                      )}
                     </p>
                     <p className="font-sans text-xs text-slate-600">
                       {formatDateString(appt.appt_date)}
