@@ -363,7 +363,7 @@ export default function AppointmentsList() {
                       {appt.appt_status === 'no-show' && appt.appt_disputed === true && (
                         <span className="font-sans text-xs text-amber-600">
                           {appt.appt_disputeResolved === true
-                            ? 'Patient said they attended — reviewed by A-Eye'
+                            ? 'Reviewed by A-Eye: patient did not attend'
                             : 'Patient says they attended — under review by A-Eye'}
                         </span>
                       )}
