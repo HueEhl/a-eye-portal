@@ -5,20 +5,14 @@ import { db } from '../../firebase';
 import { secondaryAuth } from '../../firebaseSecondary';
 import { formatTimestamp } from '../../utils/formatDate';
 import { geocodeAddress, wait } from '../../utils/geocode';
-import { docLabel, docSortValue } from '../../utils/clinicDocs';
+import { CLINIC_DOCS, docLabel } from '../../utils/clinicDocs';
+import { isStrongPassword } from '../../utils/password';
 import { btn, input, card, tabList, tab } from '../../components/ui';
 
 const TABS = ['pending', 'approved', 'deactivated', 'rejected', 'deleted'];
 
 function isSoftDeleted(clinic) {
   return clinic.clin_isDeleted === true;
-}
-
-function shortList(items, max = 3) {
-  const list = Array.isArray(items) ? items : [];
-  if (list.length === 0) return 'Not provided';
-  const extra = list.length - max;
-  return list.slice(0, max).join(', ') + (extra > 0 ? ` +${extra} more` : '');
 }
 
 function inTab(clinic, tab) {
@@ -31,10 +25,15 @@ const LOGIN_CONTINUE_URL = 'https://aeye-portal.web.app/login';
 const PASSWORD_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789!@#$%^&*-_=+';
 
 // Throwaway password for a new login. Never shown or stored: the clinic sets its own from the emailed link.
+// Retries until it meets the password rules, so it's accepted if those rules are also set in Firebase.
 function generatePassword(length = 24) {
-  const bytes = new Uint8Array(length);
-  crypto.getRandomValues(bytes);
-  return Array.from(bytes, (b) => PASSWORD_CHARS[b % PASSWORD_CHARS.length]).join('');
+  let password = '';
+  do {
+    const bytes = new Uint8Array(length);
+    crypto.getRandomValues(bytes);
+    password = Array.from(bytes, (b) => PASSWORD_CHARS[b % PASSWORD_CHARS.length]).join('');
+  } while (!isStrongPassword(password));
+  return password;
 }
 
 // Why a login email failed to send, as a short sentence.
@@ -48,11 +47,14 @@ function loginEmailFailureReason(err) {
   return 'Check your connection and try again.';
 }
 
-const REQUIRED_DOCS = ['permit', 'prc'];
+// The documents a clinic has on file that are still shown
+function docKeys(clinic) {
+  const keys = Array.isArray(clinic.clin_documents) ? clinic.clin_documents : [];
+  return keys.filter((k) => CLINIC_DOCS.includes(k));
+}
 
 function hasRequiredDocs(clinic) {
-  const keys = Array.isArray(clinic.clin_documents) ? clinic.clin_documents : [];
-  return REQUIRED_DOCS.every((k) => keys.includes(k));
+  return docKeys(clinic).includes('permit');
 }
 
 function ApplicationDocuments({ clinic }) {
@@ -70,7 +72,7 @@ function ApplicationDocuments({ clinic }) {
     return () => window.removeEventListener('keydown', onKey);
   }, [enlarged]);
 
-  const keys = Array.isArray(clinic.clin_documents) ? clinic.clin_documents : [];
+  const keys = docKeys(clinic);
   const missingRequired = clinic.clin_status === 'pending' && !hasRequiredDocs(clinic);
 
   async function handleToggle() {
@@ -85,8 +87,10 @@ function ApplicationDocuments({ clinic }) {
     setDocError('');
     try {
       const snap = await getDocs(collection(db, 'clinics', clinic.id, 'documents'));
-      const loaded = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
-      loaded.sort((a, b) => docSortValue(a.id) - docSortValue(b.id));
+      const loaded = snap.docs
+        .filter((d) => CLINIC_DOCS.includes(d.id))
+        .map((d) => ({ id: d.id, ...d.data() }));
+      loaded.sort((a, b) => CLINIC_DOCS.indexOf(a.id) - CLINIC_DOCS.indexOf(b.id));
       setImages(loaded);
     } catch (err) {
       console.error(err);
@@ -108,7 +112,7 @@ function ApplicationDocuments({ clinic }) {
 
       {missingRequired && (
         <p className="mt-2 font-sans text-xs text-rust-600">
-          The Business Permit and PRC license are both required before this application can be approved.
+          A Business Permit is needed before this application can be approved.
         </p>
       )}
 
@@ -127,11 +131,11 @@ function ApplicationDocuments({ clinic }) {
                 >
                   <img
                     src={img.doc_data}
-                    alt={docLabel(img.id, clinic.clin_doctors)}
+                    alt={docLabel(img.id)}
                     className="h-28 w-auto rounded-lg border border-paper-300 object-cover transition hover:shadow-md"
                   />
                   <span className="mt-1 block font-sans text-xs text-slate-600">
-                    {docLabel(img.id, clinic.clin_doctors)}
+                    {docLabel(img.id)}
                   </span>
                 </button>
               ))}
@@ -144,16 +148,16 @@ function ApplicationDocuments({ clinic }) {
         <div
           role="dialog"
           aria-modal="true"
-          aria-label={docLabel(enlarged.id, clinic.clin_doctors)}
+          aria-label={docLabel(enlarged.id)}
           className="fixed inset-0 z-50 flex flex-col items-center justify-center bg-black/70 p-4"
           onClick={() => setEnlarged(null)}
         >
           <p className="mb-2 font-sans text-sm font-semibold text-white">
-            {clinic.clin_name} — {docLabel(enlarged.id, clinic.clin_doctors)}
+            {clinic.clin_name} — {docLabel(enlarged.id)}
           </p>
           <img
             src={enlarged.doc_data}
-            alt={docLabel(enlarged.id, clinic.clin_doctors)}
+            alt={docLabel(enlarged.id)}
             className="max-h-[80vh] max-w-full rounded-lg bg-white"
           />
           <button type="button" onClick={() => setEnlarged(null)} autoFocus className={`${btn.secondary} mt-3`}>
@@ -518,10 +522,6 @@ export default function EnrollmentRequests() {
                           ? clinic.clin_yearsOperating
                           : 'Not provided'}
                       </p>
-                      {/* Pending requests show the full lists so the admin can check them before approving */}
-                      <p className="font-sans text-xs text-slate-600">
-                        Doctors: {shortList(clinic.clin_doctors, activeTab === 'pending' ? Infinity : 3)}
-                      </p>
                       {activeTab === 'pending' && clinic.clin_about && (
                         <p className="mt-1 max-w-prose whitespace-pre-line font-sans text-xs text-slate-600">
                           About: {clinic.clin_about}
@@ -547,7 +547,7 @@ export default function EnrollmentRequests() {
                       <button
                         onClick={() => handleCreateLogin(clinic, { approve: true })}
                         disabled={updatingId === clinic.id || accountBusyId === clinic.id || !hasRequiredDocs(clinic)}
-                        title={hasRequiredDocs(clinic) ? 'Approves the clinic and emails them a link to set their password' : 'Business Permit and PRC license required'}
+                        title={hasRequiredDocs(clinic) ? 'Approves the clinic and emails them a link to set their password' : 'Business Permit needed'}
                         className={btn.approve}
                       >
                         {accountBusyId === clinic.id ? 'Approving…' : 'Approve'}

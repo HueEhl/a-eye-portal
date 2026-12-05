@@ -4,8 +4,6 @@ import { collection, doc, writeBatch, serverTimestamp, query, where, getDocs } f
 import { db } from '../../firebase';
 import { geocodeAddress } from '../../utils/geocode';
 import { emailDomainExists } from '../../utils/emailDomain';
-import { prcKey, MAX_DOCTORS } from '../../utils/clinicDocs';
-import { btn } from '../../components/ui';
 
 const MAX_FILE_BYTES = 10 * 1024 * 1024; // raw photo size; it gets shrunk before saving
 const ALLOWED_TYPES = ['image/jpeg', 'image/png'];
@@ -29,7 +27,7 @@ function fileProblem(file) {
 }
 
 // Everything the application still needs before it can be submitted, in plain words.
-function getMissingItems(form, files, doctors, agreed) {
+function getMissingItems(form, files, agreed) {
   const missing = [];
   if (!form.clin_name.trim()) missing.push('clinic name');
   if (!form.clin_address.trim()) missing.push('address');
@@ -38,11 +36,6 @@ function getMissingItems(form, files, doctors, agreed) {
   else if (!EMAIL_PATTERN.test(form.clin_contactEmail.trim())) missing.push('a valid contact email');
   if (parseYears(form.clin_yearsOperating) === null) missing.push('years in operation (a whole number)');
   if (!files.permit) missing.push('Business Permit');
-  doctors.forEach((d, i) => {
-    const who = d.name.trim() || `doctor ${i + 1}`;
-    if (!d.name.trim()) missing.push(`name of doctor ${i + 1}`);
-    if (!d.file) missing.push(`PRC license of ${who}`);
-  });
   if (!agreed) missing.push('agreement to the Terms and Conditions');
   return missing;
 }
@@ -98,8 +91,6 @@ export default function ClinicSignupRequest() {
     clin_about: '',
   });
   const [files, setFiles] = useState({ permit: null, doh: null });
-  // Each doctor comes with their own PRC license photo
-  const [doctors, setDoctors] = useState([{ id: 1, name: '', file: null }]);
   const [agreed, setAgreed] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [submitted, setSubmitted] = useState(false);
@@ -117,31 +108,11 @@ export default function ClinicSignupRequest() {
     setFiles((prev) => ({ ...prev, [key]: problem ? null : file }));
   }
 
-  function updateDoctor(id, changes) {
-    setDoctors((prev) => prev.map((d) => (d.id === id ? { ...d, ...changes } : d)));
-  }
-
-  function handleDoctorFile(id, e) {
-    const file = e.target.files[0] ?? null;
-    const problem = fileProblem(file);
-    if (problem) e.target.value = '';
-    setError(problem);
-    updateDoctor(id, { file: problem ? null : file });
-  }
-
-  function addDoctor() {
-    setDoctors((prev) => [...prev, { id: Math.max(...prev.map((d) => d.id)) + 1, name: '', file: null }]);
-  }
-
-  function removeDoctor(id) {
-    setDoctors((prev) => prev.filter((d) => d.id !== id));
-  }
-
   async function handleSubmit(e) {
     e.preventDefault();
     setError('');
 
-    const missing = getMissingItems(form, files, doctors, agreed);
+    const missing = getMissingItems(form, files, agreed);
     if (missing.length > 0) {
       setError(`Before submitting, please add: ${missing.join(', ')}.`);
       return;
@@ -153,7 +124,6 @@ export default function ClinicSignupRequest() {
       clin_contactNum: form.clin_contactNum.trim(),
       clin_contactEmail: form.clin_contactEmail.trim(),
       clin_yearsOperating: parseYears(form.clin_yearsOperating),
-      clin_doctors: doctors.map((d) => d.name.trim()),
       ...(form.clin_about.trim() ? { clin_about: form.clin_about.trim() } : {}),
     };
 
@@ -185,15 +155,10 @@ export default function ClinicSignupRequest() {
       const clinicRef = doc(collection(db, 'clinics'));
       const clinicId = clinicRef.id;
 
-      // Doctor 1's license is saved as "prc", doctor 2's as "prc_2", and so on
-      const allFiles = { ...files };
-      doctors.forEach((d, i) => {
-        allFiles[prcKey(i)] = d.file;
-      });
-      const keys = Object.keys(allFiles).filter((k) => allFiles[k]);
+      const keys = Object.keys(files).filter((k) => files[k]);
       const images = {};
       for (const key of keys) {
-        images[key] = await compressImage(allFiles[key]);
+        images[key] = await compressImage(files[key]);
       }
 
       const batch = writeBatch(db);
@@ -224,7 +189,7 @@ export default function ClinicSignupRequest() {
     }
   }
 
-  const missing = getMissingItems(form, files, doctors, agreed);
+  const missing = getMissingItems(form, files, agreed);
 
   if (submitted) {
     return (
@@ -362,69 +327,6 @@ export default function ClinicSignupRequest() {
             </p>
             {[
               { key: 'permit', label: "Mayor's / Business Permit (current year)", required: true },
-            ].map(({ key, label, required }) => (
-              <div key={key}>
-                <label htmlFor={`doc_${key}`} className="block font-sans text-sm font-medium text-ink-900">
-                  {label} {required ? <span className="text-rust-600">*</span> : <span className="text-xs text-slate-400">(optional)</span>}
-                </label>
-                <input
-                  id={`doc_${key}`}
-                  type="file"
-                  accept=".jpg,.jpeg,.png"
-                  onChange={(e) => handleFileChange(key, e)}
-                  className="mt-1.5 block w-full font-sans text-xs text-slate-600 file:mr-3 file:rounded-lg file:border-0 file:bg-ink-900 file:px-3 file:py-1.5 file:font-sans file:text-xs file:font-semibold file:text-paper-100"
-                />
-              </div>
-            ))}
-
-            <div className="space-y-3 rounded-lg border border-paper-300 bg-white p-3">
-              <p className="font-sans text-sm font-medium text-ink-900">
-                Doctors and their PRC licenses <span className="text-rust-600">*</span>
-              </p>
-              <p className="font-sans text-xs text-slate-600">
-                Add each doctor or ophthalmologist with a photo of their PRC license.
-              </p>
-              {doctors.map((d, i) => (
-                <div key={d.id} className="space-y-1.5 border-t border-paper-300 pt-3 first:border-t-0 first:pt-0">
-                  <div className="flex items-center justify-between gap-2">
-                    <label htmlFor={`doctor_${d.id}`} className="font-sans text-xs font-medium text-ink-900">
-                      Doctor {i + 1}
-                    </label>
-                    {doctors.length > 1 && (
-                      <button type="button" onClick={() => removeDoctor(d.id)} className={btn.dangerQuiet}>
-                        Remove
-                      </button>
-                    )}
-                  </div>
-                  <input
-                    id={`doctor_${d.id}`}
-                    type="text"
-                    maxLength={80}
-                    value={d.name}
-                    onChange={(e) => updateDoctor(d.id, { name: e.target.value })}
-                    placeholder="e.g. Dr. Maria Santos"
-                    className="w-full rounded-lg border border-paper-300 bg-white px-3.5 py-2.5 font-sans text-sm text-ink-900 outline-none focus:border-ink-500 focus:ring-2 focus:ring-ink-500/20"
-                  />
-                  <label htmlFor={`doctor_prc_${d.id}`} className="block font-sans text-xs text-slate-600">
-                    PRC license photo
-                  </label>
-                  <input
-                    id={`doctor_prc_${d.id}`}
-                    type="file"
-                    accept=".jpg,.jpeg,.png"
-                    onChange={(e) => handleDoctorFile(d.id, e)}
-                    className="mt-1.5 block w-full font-sans text-xs text-slate-600 file:mr-3 file:rounded-lg file:border-0 file:bg-ink-900 file:px-3 file:py-1.5 file:font-sans file:text-xs file:font-semibold file:text-paper-100"
-                  />
-                </div>
-              ))}
-              {doctors.length < MAX_DOCTORS && (
-                <button type="button" onClick={addDoctor} className={btn.secondary}>
-                  + Add another doctor
-                </button>
-              )}
-            </div>
-
-            {[
               { key: 'doh', label: 'DOH License to Operate (if applicable)', required: false },
             ].map(({ key, label, required }) => (
               <div key={key}>

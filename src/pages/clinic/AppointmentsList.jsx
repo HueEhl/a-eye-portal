@@ -239,8 +239,7 @@ export default function AppointmentsList() {
     <section className={card}>
       <h3 className="font-display text-lg text-ink-900">Appointments</h3>
       <p className="mt-1 font-sans text-sm text-slate-600">
-        Mark each appointment's outcome after the visit. A doctor is
-        assigned informally at check-in — this list doesn't track that.
+        After each visit, mark whether the patient came.
       </p>
 
       <div className={tabList} role="tablist">
