@@ -6,6 +6,8 @@ import {
   EmailAuthProvider,
 } from 'firebase/auth';
 import { useAuth } from '../../context/AuthContext';
+import PasswordChecklist from '../../components/PasswordChecklist';
+import { isStrongPassword } from '../../utils/password';
 
 export default function AccountSettings() {
   const { currentUser } = useAuth();
@@ -25,8 +27,8 @@ export default function AccountSettings() {
       setPasswordError('Fill in all three fields.');
       return;
     }
-    if (newPassword.length < 6) {
-      setPasswordError('New password must be at least 6 characters.');
+    if (!isStrongPassword(newPassword)) {
+      setPasswordError('Your new password does not meet all the requirements below it.');
       return;
     }
     if (newPassword !== confirmPassword) {
@@ -90,7 +92,7 @@ export default function AccountSettings() {
               onChange={(e) => setNewPassword(e.target.value)}
               className={`${input} mt-1`}
             />
-            <p className="mt-1 font-sans text-xs text-slate-400">At least 6 characters.</p>
+            <PasswordChecklist password={newPassword} />
           </div>
           <div>
             <label htmlFor="confirmPassword" className={label}>Confirm new password</label>

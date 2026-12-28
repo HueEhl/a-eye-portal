@@ -16,7 +16,7 @@ const SECTIONS = [
     title: '2. Eligibility and submitted documents (clinics)',
     points: [
       "Your clinic must be a legitimate, lawfully operating clinic in the Philippines.",
-      "You must submit a current Business Permit and the PRC license of the attending physician. A DOH License to Operate is required only if it applies to your facility.",
+      "You must submit a current Business Permit. A DOH License to Operate is required only if it applies to your facility.",
       "Documents must be genuine, clear, and current. Submitting false or altered documents is grounds for rejection or removal.",
       "Approval is decided by A-Eye administrators after reviewing your documents. Approval is not guaranteed.",
       "Your documents are visible only to A-Eye administrators and to your own clinic. Please replace any document that expires or was wrong.",

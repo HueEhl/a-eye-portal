@@ -14,6 +14,8 @@ import { doc, updateDoc } from 'firebase/firestore';
 import { updatePassword, reauthenticateWithCredential, EmailAuthProvider } from 'firebase/auth';
 import { db } from '../../firebase';
 import { useAuth } from '../../context/AuthContext';
+import PasswordChecklist from '../../components/PasswordChecklist';
+import { isStrongPassword } from '../../utils/password';
 
 export default function ForcedPasswordChange() {
   const { currentUser, logout } = useAuth();
@@ -32,8 +34,8 @@ export default function ForcedPasswordChange() {
       setError('Fill in all three fields.');
       return;
     }
-    if (newPassword.length < 6) {
-      setError('New password must be at least 6 characters.');
+    if (!isStrongPassword(newPassword)) {
+      setError('Your new password does not meet all the requirements below it.');
       return;
     }
     if (newPassword === currentPassword) {
@@ -97,6 +99,7 @@ export default function ForcedPasswordChange() {
               onChange={(e) => setNewPassword(e.target.value)}
               className="mt-1.5 w-full rounded-lg border border-paper-300 bg-white px-3.5 py-2.5 font-sans text-sm text-ink-900 outline-none focus:border-ink-500 focus:ring-2 focus:ring-ink-500/20"
             />
+            <PasswordChecklist password={newPassword} />
           </div>
           <div>
             <label htmlFor="confirmPassword" className="block font-sans text-sm font-medium text-ink-900">Confirm new password</label>

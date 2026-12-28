@@ -5,7 +5,6 @@ import { useClinicId } from '../../hooks/useClinicId';
 import { geocodeAddress } from '../../utils/geocode';
 import ClinicDocuments from './ClinicDocuments';
 import { btn, input, card } from '../../components/ui';
-import ListEditor from '../../components/ListEditor';
 
 const ABOUT_MAX = 500;
 
@@ -74,7 +73,6 @@ export default function ClinicProfile() {
     clin_contactEmail: '',
     clin_operatingSchedule: scheduleFromDoc(null),
     clin_yearsOperating: '',
-    clin_doctors: [],
     clin_about: '',
   });
   const [hasSchedule, setHasSchedule] = useState(false); // false = clinic has never saved a per-day schedule
@@ -102,7 +100,6 @@ export default function ClinicProfile() {
           clin_contactEmail: data?.clin_contactEmail ?? '',
           clin_operatingSchedule: scheduleFromDoc(data?.clin_operatingSchedule),
           clin_yearsOperating: typeof data?.clin_yearsOperating === 'number' ? String(data.clin_yearsOperating) : '',
-          clin_doctors: Array.isArray(data?.clin_doctors) ? data.clin_doctors : [],
           clin_about: data?.clin_about ?? '',
         });
       }
@@ -339,13 +336,6 @@ export default function ClinicProfile() {
             />
           </div>
         </div>
-
-        <ListEditor
-          label="Doctors"
-          items={draft.clin_doctors}
-          onChange={(items) => handleChange('clin_doctors', items)}
-          placeholder="e.g. Dr. Maria Santos"
-        />
 
         <div>
           <label className="block font-sans text-xs font-medium text-ink-900">About the clinic</label>

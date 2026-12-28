@@ -5,10 +5,6 @@ function isFilled(value) {
   return typeof value === 'string' && value.trim() !== '';
 }
 
-function hasNonEmptyItem(list) {
-  return Array.isArray(list) && list.some(isFilled);
-}
-
 // What a clinic's profile still needs before the rest of the portal unlocks, in plain words.
 // An empty list means the profile is complete.
 export function getMissingProfileItems(clinic) {
@@ -27,6 +23,5 @@ export function getMissingProfileItems(clinic) {
   });
   if (!anyOpenDay) missing.push('operating hours (at least one open day)');
 
-  if (!hasNonEmptyItem(clinic?.clin_doctors)) missing.push('at least one doctor');
   return missing;
 }
