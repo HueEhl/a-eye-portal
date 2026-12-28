@@ -2,7 +2,12 @@ import { useEffect, useRef, useState } from 'react';
 import { collection, query, where, orderBy, onSnapshot, doc, updateDoc, getDoc, serverTimestamp } from 'firebase/firestore';
 import { db } from '../../firebase';
 import { useClinicId } from '../../hooks/useClinicId';
-import { btn, input, card, tabList, tab } from '../../components/ui';
+import { badge, banner, btn, btnSmall, card, empty, input, link, rowBar, tabCount, tabList, tab, text, tile } from '../../components/ui';
+import PageTitle from '../../components/PageTitle';
+import { SkeletonRows } from '../../components/Skeleton';
+import { useToast } from '../../components/toastContext';
+import { useCountUp } from '../../hooks/useCountUp';
+import { useChangedKeys } from '../../hooks/useChangedKeys';
 import { formatTimestamp, formatDateString, todayDateString } from '../../utils/formatDate';
 import { urgencyLabel, urgencyBadgeClass } from '../../utils/urgency';
 import { formatPhMobile, telHref } from '../../utils/phone';
@@ -14,12 +19,20 @@ const STATUS_META = [
   { value: 'cancelled', label: 'Cancelled' },
 ];
 
-const STATUS_STYLES = {
-  booked: 'bg-amber-500/10 text-amber-600 border-amber-500/30',
-  completed: 'bg-sage-500/10 text-sage-600 border-sage-500/30',
-  'no-show': 'bg-rust-500/10 text-rust-600 border-rust-500/30',
-  cancelled: 'bg-paper-300 text-slate-600 border-paper-300',
+// Color of each status (DESIGN.md): Upcoming sky, Came mint, Did not come neutral, Cancelled lilac
+const STATUS_KIND = {
+  booked: 'sky',
+  completed: 'mint',
+  'no-show': 'neutral',
+  cancelled: 'lilac',
 };
+
+// "YYYY-MM-DD" for today plus n days, in local time
+function dateStringInDays(n) {
+  const d = new Date();
+  d.setDate(d.getDate() + n);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
 
 function labelFor(value) {
   return STATUS_META.find((s) => s.value === value)?.label || value;
@@ -65,6 +78,8 @@ export default function AppointmentsList() {
   const [screeningCache, setScreeningCache] = useState({});
   const [search, setSearch] = useState('');
   const [newestFirst, setNewestFirst] = useState(false);
+  const [liveOk, setLiveOk] = useState(true);
+  const showToast = useToast();
 
   useEffect(() => {
     if (!clinId) return;
@@ -80,11 +95,13 @@ export default function AppointmentsList() {
       (snapshot) => {
         const rows = snapshot.docs.map((d) => ({ id: d.id, ...d.data() }));
         setAppointments(rows);
+        setLiveOk(true);
         setLoading(false);
       },
       (err) => {
         console.error(err);
         setError('We couldn’t load your appointments. Please refresh the page.');
+        setLiveOk(false);
         setLoading(false);
       }
     );
@@ -127,6 +144,7 @@ export default function AppointmentsList() {
         // The patient app uses this to ask the patient whether they really missed it
         ...(status === 'no-show' ? { appt_noShowAt: serverTimestamp() } : {}),
       });
+      showToast(status === 'completed' ? 'Marked: patient came' : 'Marked: patient did not come');
     } catch (err) {
       console.error(err);
       setError('We couldn’t save that. Please try again.');
@@ -219,247 +237,277 @@ export default function AppointmentsList() {
     : inTabList;
   const visible = newestFirst ? [...matched].reverse() : matched;
 
+  // Number tiles: upcoming visits today and in the next 7 days
+  const today = todayDateString();
+  const weekEnd = dateStringInDays(6);
+  const upcoming = appointments.filter((a) => (a.appt_status || 'booked') === 'booked');
+  const todayCount = useCountUp(upcoming.filter((a) => a.appt_date === today).length);
+  const weekCount = useCountUp(upcoming.filter((a) => a.appt_date >= today && a.appt_date <= weekEnd).length);
+  const changed = useChangedKeys(appointments, (a) => a.id, (a) => a.appt_status || 'booked', !loading);
+
+  const title = (
+    <PageTitle
+      title="Appointments"
+      description="After each visit, mark whether the patient came."
+      live={loadingClinId || clinIdError ? undefined : liveOk}
+    />
+  );
+
   if (loadingClinId) {
     return (
-      <section className={card}>
-        <p className="font-sans text-sm text-slate-600">Loading…</p>
-      </section>
+      <div>
+        {title}
+        <SkeletonRows count={4} />
+      </div>
     );
   }
 
   if (clinIdError) {
     return (
-      <section className={card}>
-        <p role="alert" className="font-sans text-sm text-rust-600">{clinIdError}</p>
-      </section>
+      <div>
+        {title}
+        <p role="alert" className={banner.error}>{clinIdError}</p>
+      </div>
     );
   }
 
   return (
-    <section className={card}>
-      <h3 className="font-display text-lg text-ink-900">Appointments</h3>
-      <p className="mt-1 font-sans text-sm text-slate-600">
-        After each visit, mark whether the patient came.
-      </p>
+    <div>
+      {title}
 
-      <div className={tabList} role="tablist">
-        {STATUS_META.map(({ value, label }) => {
-          const count = appointments.filter((a) => (a.appt_status || 'booked') === value).length;
-          return (
-            <button
-              key={value}
-              role="tab"
-              aria-selected={activeTab === value}
-              onClick={() => setActiveTab(value)}
-              className={tab(activeTab === value)}
-            >
-              {label} <span className="text-xs">({count})</span>
-            </button>
-          );
-        })}
-      </div>
-
-      <div className="mt-4 flex flex-col gap-2 sm:flex-row sm:items-center">
-        <div className="relative flex-1">
-          <label htmlFor="apptSearch" className="sr-only">Search patient name</label>
-          <input
-            id="apptSearch"
-            type="search"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search patient name…"
-            className={`${input} pr-9`}
-          />
-          {search && (
-            <button
-              type="button"
-              onClick={() => setSearch('')}
-              aria-label="Clear search"
-              className="absolute right-2 top-1/2 -translate-y-1/2 rounded px-1.5 font-sans text-sm text-slate-400 hover:text-ink-900"
-            >
-              ×
-            </button>
-          )}
+      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+        <div className={tile.sky}>
+          <p className={text.stat}>{todayCount}</p>
+          <p className={`mt-2 text-sky-text ${text.tileTitle}`}>Coming today</p>
         </div>
-        <button
-          type="button"
-          onClick={() => setNewestFirst((v) => !v)}
-          title="Change the order of the list"
-          className={`${btn.secondary} self-start sm:self-auto`}
-        >
-          {newestFirst ? 'Newest first ↓' : 'Oldest first ↑'}
-        </button>
+        <div className={tile.sky}>
+          <p className={text.stat}>{weekCount}</p>
+          <p className={`mt-2 text-sky-text ${text.tileTitle}`}>Coming in the next 7 days</p>
+        </div>
       </div>
 
-      {error && (
-        <p role="alert" className="mt-4 font-sans text-sm text-rust-600">
-          {error}
-        </p>
-      )}
-
-      <div className="mt-4 space-y-3">
-        {loading ? (
-          <p className="font-sans text-sm text-slate-600">Loading…</p>
-        ) : visible.length === 0 ? (
-          <p className="font-sans text-sm text-slate-600">
-            {searchTerm
-              ? `No ${labelFor(activeTab).toLowerCase()} appointments match "${search.trim()}".`
-              : activeTab === 'booked'
-              ? 'No upcoming appointments yet. When a patient books one of your open dates, it will show here.'
-              : `No ${labelFor(activeTab).toLowerCase()} appointments.`}
-          </p>
-        ) : (
-          visible.map((appt) => {
-            const cacheEntry = screeningCache[appt.id];
-            const isExpanded = expandedApptId === appt.id;
-            const patient = patients[appt.usr_id];
-
+      <section className={`mt-6 ${card}`}>
+        <div className={`${tabList} mt-0`} role="tablist" aria-label="Show appointments">
+          {STATUS_META.map(({ value, label }) => {
+            const count = appointments.filter((a) => (a.appt_status || 'booked') === value).length;
+            const active = activeTab === value;
             return (
-              <div key={appt.id} className="rounded-lg border border-paper-300 p-4">
-                <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                  <div>
-                    <p className="font-sans text-sm font-semibold text-ink-900">
-                      {patient ? patient.name : appt.usr_id ? 'Loading…' : MISSING}
-                    </p>
-                    <p className="font-sans text-xs text-slate-600">
-                      Age: {patient?.age ?? MISSING} · Sex: {patient?.sex ?? MISSING}
-                    </p>
-                    <p className="font-sans text-xs text-slate-600">
-                      Mobile:{' '}
-                      {patient?.mobile ? (
-                        <a href={telHref(patient.mobile)} className="text-ink-900 underline hover:no-underline">
-                          {patient.mobile}
-                        </a>
-                      ) : (
-                        'No mobile number'
-                      )}
-                    </p>
-                    <p className="font-sans text-xs text-slate-600">
-                      Email:{' '}
-                      {patient?.email ? (
-                        <a href={`mailto:${patient.email}`} className="text-ink-900 underline hover:no-underline">
-                          {patient.email}
-                        </a>
-                      ) : (
-                        MISSING
-                      )}
-                    </p>
-                    <p className="font-sans text-xs text-slate-600">
-                      {formatDateString(appt.appt_date)}
-                    </p>
-                  </div>
+              <button
+                key={value}
+                role="tab"
+                aria-selected={active}
+                onClick={() => setActiveTab(value)}
+                className={tab(active)}
+              >
+                {label} <span className={tabCount(active)}>{count}</span>
+              </button>
+            );
+          })}
+        </div>
 
-                  {activeTab === 'booked' ? (
-                    // An outcome can only be marked on or after the appointment date
-                    appt.appt_date && appt.appt_date > todayDateString() ? (
-                      <p className="font-sans text-xs text-slate-400 sm:text-right">
-                        You can mark if the patient came on {formatDateString(appt.appt_date)}.
-                      </p>
-                    ) : (
-                    <div className="flex flex-wrap gap-2">
-                      <button
-                        onClick={() => handleSetStatus(appt.id, 'completed')}
-                        disabled={updatingId === appt.id}
-                        className={btn.approve}
-                      >
-                        Patient came
-                      </button>
-                      <button
-                        onClick={() => handleSetStatus(appt.id, 'no-show')}
-                        disabled={updatingId === appt.id}
-                        className={btn.danger}
-                      >
-                        Did not come
-                      </button>
-                    </div>
-                    )
-                  ) : (
-                    <div className="flex flex-col items-start gap-1 sm:items-end">
-                      <span
-                        className={`w-fit rounded-full border px-3 py-1 font-sans text-xs font-semibold ${STATUS_STYLES[appt.appt_status]}`}
-                      >
-                        {labelFor(appt.appt_status)}
-                      </span>
-                      {appt.appt_status === 'no-show' && appt.appt_disputed === true && (
-                        <span className="font-sans text-xs text-amber-600">
-                          {appt.appt_disputeResolved === true
-                            ? 'A-Eye checked: the patient did not come'
-                            : 'The patient says they came. A-Eye is checking.'}
-                        </span>
-                      )}
-                    </div>
-                  )}
-                </div>
+        <div className="mt-4 flex flex-col gap-3 sm:flex-row sm:items-center">
+          <div className="relative flex-1">
+            <label htmlFor="apptSearch" className="sr-only">Search patient name</label>
+            <input
+              id="apptSearch"
+              type="search"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder="Search patient name…"
+              className={`${input} pr-12`}
+            />
+            {search && (
+              <button
+                type="button"
+                onClick={() => setSearch('')}
+                aria-label="Clear search"
+                className="absolute right-1.5 top-1/2 flex size-9 -translate-y-1/2 items-center justify-center rounded-full font-sans text-lg text-ink-2 hover:bg-surface-tint hover:text-ink"
+              >
+                ×
+              </button>
+            )}
+          </div>
+          <button
+            type="button"
+            onClick={() => setNewestFirst((v) => !v)}
+            title="Change the order of the list"
+            className={`${btn.secondary} self-start sm:self-auto`}
+          >
+            {newestFirst ? 'Newest first ↓' : 'Oldest first ↑'}
+          </button>
+        </div>
 
-                <button
-                  onClick={() => toggleScreening(appt)}
-                  aria-expanded={isExpanded}
-                  className={`${btn.secondary} mt-3`}
-                >
-                  {isExpanded ? '▾ Hide eye check result' : '▸ See eye check result'}
-                </button>
+        {error && (
+          <p role="alert" className={`mt-4 ${banner.error}`}>
+            {error}
+          </p>
+        )}
 
-                {isExpanded && (
-                  <div className="mt-3 rounded-lg bg-paper-200 p-4">
-                    {cacheEntry === 'loading' && (
-                      <p className="font-sans text-sm text-slate-600">Loading…</p>
-                    )}
-                    {cacheEntry === 'not-linked' && (
-                      <p className="font-sans text-sm text-slate-600">
-                        This appointment has no eye check result yet.
-                      </p>
-                    )}
-                    {cacheEntry === 'error' && (
-                      <p role="alert" className="font-sans text-sm text-rust-600">
-                        We couldn’t load the eye check result. Please try again.
-                      </p>
-                    )}
-                    {cacheEntry && typeof cacheEntry === 'object' && (
-                      <div className="space-y-2">
-                        {cacheEntry.photoUrl ? (
-                          <a href={cacheEntry.photoUrl} target="_blank" rel="noreferrer" className="block w-fit">
-                            <img
-                              src={cacheEntry.photoUrl}
-                              alt="Eye photo shared by the patient"
-                              className="h-40 w-auto rounded-lg border border-paper-300 object-cover transition hover:shadow-md"
-                            />
-                          </a>
-                        ) : (
-                          <p className="font-sans text-xs text-slate-400">The patient did not share a photo</p>
-                        )}
-                        <div className="flex flex-wrap items-center gap-2">
-                          <span className="font-sans text-sm font-semibold text-ink-900">
-                            {cacheEntry.condition?.cond_name || cacheEntry.screening.scr_condition}
-                          </span>
-                          {cacheEntry.screening.scr_urgencyLevel && (
-                            <span
-                              title={`How soon to visit: ${urgencyLabel(cacheEntry.screening.scr_urgencyLevel)}`}
-                              className={urgencyBadgeClass(cacheEntry.screening.scr_urgencyLevel)}
-                            >
-                              {urgencyLabel(cacheEntry.screening.scr_urgencyLevel)}
-                            </span>
-                          )}
-                        </div>
-                        <p className="font-sans text-xs text-slate-600">
-                          How sure the AI is: {formatConfidence(cacheEntry.screening.scr_confidence)} · Checked on {formatTimestamp(cacheEntry.screening.scr_date)}
+        <div className="mt-5">
+          {loading ? (
+            <SkeletonRows count={3} />
+          ) : visible.length === 0 ? (
+            <p className={empty}>
+              {searchTerm
+                ? `No ${labelFor(activeTab).toLowerCase()} appointments match "${search.trim()}".`
+                : activeTab === 'booked'
+                ? 'No upcoming appointments yet. When a patient books one of your open dates, it will show here.'
+                : `No ${labelFor(activeTab).toLowerCase()} appointments.`}
+            </p>
+          ) : (
+            <ul key={activeTab} className="overflow-hidden rounded-3xl border border-hairline bg-white/70">
+              {visible.map((appt, i) => {
+                const cacheEntry = screeningCache[appt.id];
+                const isExpanded = expandedApptId === appt.id;
+                const patient = patients[appt.usr_id];
+                const status = appt.appt_status || 'booked';
+
+                return (
+                  <li
+                    key={appt.id}
+                    style={{ '--i': i }}
+                    className={`aeye-rise border-t border-separator px-4 py-4 first:border-t-0 sm:px-5 ${rowBar(STATUS_KIND[status])} ${
+                      changed.has(appt.id) ? 'aeye-flash' : ''
+                    }`}
+                  >
+                    <div className="flex flex-col gap-3 md:grid md:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)_auto] md:items-center md:gap-6">
+                      <div className="min-w-0">
+                        <p className={text.headline}>
+                          {patient ? patient.name : appt.usr_id ? 'Loading…' : MISSING}
                         </p>
-                        {cacheEntry.condition?.cond_description && (
-                          <p className="font-sans text-sm text-ink-900">{cacheEntry.condition.cond_description}</p>
-                        )}
-                        {cacheEntry.condition?.cond_recommendation && (
-                          <p className="font-sans text-sm text-slate-600">
-                            <strong>What to do:</strong> {cacheEntry.condition.cond_recommendation}
+                        <p className={text.sub}>
+                          Age: {patient?.age ?? MISSING} · Sex: {patient?.sex ?? MISSING}
+                        </p>
+                        <p className={`break-words ${text.sub}`}>
+                          Mobile:{' '}
+                          {patient?.mobile ? (
+                            <a href={telHref(patient.mobile)} className={link}>
+                              {patient.mobile}
+                            </a>
+                          ) : (
+                            'No mobile number'
+                          )}
+                        </p>
+                        <p className={`break-words ${text.sub}`}>
+                          Email:{' '}
+                          {patient?.email ? (
+                            <a href={`mailto:${patient.email}`} className={link}>
+                              {patient.email}
+                            </a>
+                          ) : (
+                            MISSING
+                          )}
+                        </p>
+                      </div>
+
+                      <div>
+                        <p className={`tabular-nums ${text.body}`}>{formatDateString(appt.appt_date)}</p>
+                        <span className={`mt-1.5 ${badge(STATUS_KIND[status])}`}>{labelFor(status)}</span>
+                        {status === 'no-show' && appt.appt_disputed === true && (
+                          <p className="mt-1.5 font-sans text-sm font-medium text-sunshine-text">
+                            {appt.appt_disputeResolved === true
+                              ? 'A-Eye checked: the patient did not come'
+                              : 'The patient says they came. A-Eye is checking.'}
                           </p>
                         )}
                       </div>
+
+                      <div className="flex flex-col gap-2 md:items-end">
+                        {activeTab === 'booked' &&
+                          // An outcome can only be marked on or after the appointment date
+                          (appt.appt_date && appt.appt_date > today ? (
+                            <p className={`md:text-right ${text.caption}`}>
+                              You can mark if the patient came on {formatDateString(appt.appt_date)}.
+                            </p>
+                          ) : (
+                            <div className="flex flex-wrap gap-2">
+                              <button
+                                onClick={() => handleSetStatus(appt.id, 'completed')}
+                                disabled={updatingId === appt.id}
+                                className={`${btn.approve} ${btnSmall}`}
+                              >
+                                Patient came
+                              </button>
+                              <button
+                                onClick={() => handleSetStatus(appt.id, 'no-show')}
+                                disabled={updatingId === appt.id}
+                                className={`${btn.secondary} ${btnSmall}`}
+                              >
+                                Did not come
+                              </button>
+                            </div>
+                          ))}
+                        <button
+                          onClick={() => toggleScreening(appt)}
+                          aria-expanded={isExpanded}
+                          className={`${btn.secondary} ${btnSmall} self-start md:self-end`}
+                        >
+                          {isExpanded ? 'Hide eye check result' : 'See eye check result'}
+                        </button>
+                      </div>
+                    </div>
+
+                    {isExpanded && (
+                      <div className="mt-4 rounded-2xl border border-hairline bg-surface-tint/50 p-4">
+                        {cacheEntry === 'loading' && <SkeletonRows count={1} />}
+                        {cacheEntry === 'not-linked' && (
+                          <p className={text.sub}>This appointment has no eye check result yet.</p>
+                        )}
+                        {cacheEntry === 'error' && (
+                          <p role="alert" className={banner.error}>
+                            We couldn’t load the eye check result. Please try again.
+                          </p>
+                        )}
+                        {cacheEntry && typeof cacheEntry === 'object' && (
+                          <div className="flex flex-col gap-4 sm:flex-row">
+                            {cacheEntry.photoUrl ? (
+                              <a href={cacheEntry.photoUrl} target="_blank" rel="noreferrer" className="block w-fit shrink-0">
+                                <img
+                                  src={cacheEntry.photoUrl}
+                                  alt="Eye photo shared by the patient"
+                                  className="h-40 w-auto rounded-2xl border border-hairline object-cover"
+                                />
+                              </a>
+                            ) : (
+                              <p className={text.caption}>The patient did not share a photo</p>
+                            )}
+                            <div className="space-y-2">
+                              <div className="flex flex-wrap items-center gap-2">
+                                <span className={text.headline}>
+                                  {cacheEntry.condition?.cond_name || cacheEntry.screening.scr_condition}
+                                </span>
+                                {cacheEntry.screening.scr_urgencyLevel && (
+                                  <span
+                                    title={`How soon to visit: ${urgencyLabel(cacheEntry.screening.scr_urgencyLevel)}`}
+                                    className={urgencyBadgeClass(cacheEntry.screening.scr_urgencyLevel)}
+                                  >
+                                    {urgencyLabel(cacheEntry.screening.scr_urgencyLevel)}
+                                  </span>
+                                )}
+                              </div>
+                              <p className={text.caption}>
+                                How sure the AI is: {formatConfidence(cacheEntry.screening.scr_confidence)} · Checked on {formatTimestamp(cacheEntry.screening.scr_date)}
+                              </p>
+                              {cacheEntry.condition?.cond_description && (
+                                <p className={text.body}>{cacheEntry.condition.cond_description}</p>
+                              )}
+                              {cacheEntry.condition?.cond_recommendation && (
+                                <p className={text.sub}>
+                                  <strong className="font-semibold text-ink">What to do:</strong> {cacheEntry.condition.cond_recommendation}
+                                </p>
+                              )}
+                            </div>
+                          </div>
+                        )}
+                      </div>
                     )}
-                  </div>
-                )}
-              </div>
-            );
-          })
-        )}
-      </div>
-    </section>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </div>
+      </section>
+    </div>
   );
 }

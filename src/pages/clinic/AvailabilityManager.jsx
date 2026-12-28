@@ -1,5 +1,8 @@
 import { useEffect, useState } from 'react';
-import { btn, card } from '../../components/ui';
+import { badge, banner, btn, btnSmall, card, empty, input, label, text } from '../../components/ui';
+import PageTitle from '../../components/PageTitle';
+import { SkeletonRows } from '../../components/Skeleton';
+import { useToast } from '../../components/toastContext';
 import {
   doc,
   getDoc,
@@ -20,6 +23,7 @@ const DEFAULT_SLOTS = 10;
 
 // Same day keys the Profile page saves in clin_operatingSchedule (getDay(): 0 = Sunday)
 const DAY_KEYS = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'];
+const WEEKDAY_SHORT = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 const DAY_NAMES = ['Sundays', 'Mondays', 'Tuesdays', 'Wednesdays', 'Thursdays', 'Fridays', 'Saturdays'];
 
 // Weekday of a "YYYY-MM-DD" string, read in local time
@@ -47,6 +51,7 @@ export default function AvailabilityManager() {
   const [editSlots, setEditSlots] = useState('');
   const [error, setError] = useState('');
   const [schedule, setSchedule] = useState(null); // clin_operatingSchedule, null if never set
+  const showToast = useToast();
 
   useEffect(() => {
     if (!clinId) return;
@@ -129,6 +134,7 @@ export default function AvailabilityManager() {
       setSlotCapacity((prev) => ({ ...prev, [newDate]: slots }));
       setNewDate('');
       setNewSlots(DEFAULT_SLOTS);
+      showToast('Date added');
     } catch (err) {
       console.error(err);
       setError('We couldn’t add that date. Please try again.');
@@ -152,6 +158,7 @@ export default function AvailabilityManager() {
         delete next[dateStr];
         return next;
       });
+      showToast('Date removed');
     } catch (err) {
       console.error(err);
       setError('We couldn’t remove that date. Please try again.');
@@ -181,6 +188,7 @@ export default function AvailabilityManager() {
       });
       setSlotCapacity((prev) => ({ ...prev, [dateStr]: slots }));
       setEditingDate(null);
+      showToast('Number saved');
     } catch (err) {
       console.error(err);
       setError('We couldn’t save that number. Please try again.');
@@ -189,146 +197,159 @@ export default function AvailabilityManager() {
     }
   }
 
+  const title = (
+    <PageTitle
+      title="Open dates"
+      description="Add the dates your clinic can take walk-in patients. Patients can book these dates in the A-Eye app right away."
+    />
+  );
+
   if (loadingClinId || (loading && clinId)) {
     return (
-      <section className={card}>
-        <p className="font-sans text-sm text-slate-600">Loading…</p>
-      </section>
+      <div>
+        {title}
+        <SkeletonRows count={3} />
+      </div>
     );
   }
 
   if (clinIdError) {
     return (
-      <section className={card}>
-        <p role="alert" className="font-sans text-sm text-rust-600">{clinIdError}</p>
-      </section>
+      <div>
+        {title}
+        <p role="alert" className={banner.error}>{clinIdError}</p>
+      </div>
     );
   }
 
   return (
-    <section className={card}>
-      <h3 className="font-display text-lg text-ink-900">Open dates</h3>
-      <p className="mt-1 font-sans text-sm text-slate-600">
-        Add the dates your clinic can take walk-in patients. Patients can book
-        these dates in the A-Eye app right away.
-      </p>
+    <div>
+      {title}
 
-      <form onSubmit={handleAddDate} className="mt-5 flex flex-wrap items-end gap-3">
-        <div>
-          <label htmlFor="newDate" className="block font-sans text-xs font-medium text-ink-900">
-            Add a date
-          </label>
-          <input
-            id="newDate"
-            type="date"
-            min={todayDateString()}
-            value={newDate}
-            onChange={(e) => setNewDate(e.target.value)}
-            className="mt-1 rounded-lg border border-paper-300 bg-white px-3 py-2 font-sans text-sm text-ink-900 outline-none focus:border-ink-500 focus:ring-2 focus:ring-ink-500/20"
-          />
-        </div>
-        <div>
-          <label htmlFor="newSlots" className="block font-sans text-xs font-medium text-ink-900">
-            Patients per day
-          </label>
-          <input
-            id="newSlots"
-            type="number"
-            min="1"
-            value={newSlots}
-            onChange={(e) => setNewSlots(e.target.value)}
-            className="mt-1 w-28 rounded-lg border border-paper-300 bg-white px-3 py-2 font-sans text-sm text-ink-900 outline-none focus:border-ink-500 focus:ring-2 focus:ring-ink-500/20"
-          />
-        </div>
-        <button
-          type="submit"
-          disabled={!newDate || savingDate === newDate}
-          className="rounded-lg bg-ink-900 px-4 py-2 font-sans text-sm font-semibold text-paper-100 transition hover:bg-ink-700 disabled:cursor-not-allowed disabled:opacity-50"
-        >
-          Add
-        </button>
-      </form>
+      <section className={card}>
+        <h3 className={text.sectionTitle}>Add a date</h3>
+        <form onSubmit={handleAddDate} className="mt-4 flex flex-wrap items-end gap-3">
+          <div>
+            <label htmlFor="newDate" className={label}>
+              Date
+            </label>
+            <input
+              id="newDate"
+              type="date"
+              min={todayDateString()}
+              value={newDate}
+              onChange={(e) => setNewDate(e.target.value)}
+              className={`${input} w-auto`}
+            />
+          </div>
+          <div>
+            <label htmlFor="newSlots" className={label}>
+              Patients per day
+            </label>
+            <input
+              id="newSlots"
+              type="number"
+              min="1"
+              value={newSlots}
+              onChange={(e) => setNewSlots(e.target.value)}
+              className={`${input} w-32`}
+            />
+          </div>
+          <button type="submit" disabled={!newDate || savingDate === newDate} className={btn.primary}>
+            Add date
+          </button>
+        </form>
 
-      {error && (
-        <p role="alert" className="mt-3 font-sans text-sm text-rust-600">
-          {error}
-        </p>
-      )}
+        {error && (
+          <p role="alert" className={`mt-4 ${banner.error}`}>
+            {error}
+          </p>
+        )}
+      </section>
 
-      <div className="mt-5">
+      <div className="mt-6">
         {dates.length === 0 ? (
-          <p className="font-sans text-sm text-slate-600">
+          <p className={empty}>
             You haven't added any open dates yet. Add one above so patients can book.
           </p>
         ) : (
-          <ul className="space-y-2">
-            {dates.map((d) => {
+          <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
+            {dates.map((d, i) => {
               const past = isPastDateString(d);
               const capacity = slotCapacity[d] ?? DEFAULT_SLOTS;
               const booked = bookedCounts[d] ?? 0;
               const full = booked >= capacity;
+              const left = Math.max(0, capacity - booked);
               const isEditing = editingDate === d;
+              const [, , dayNum] = d.split('-').map(Number);
 
               return (
                 <li
                   key={d}
-                  className={`flex flex-wrap items-center justify-between gap-3 rounded-lg border px-4 py-2.5 font-sans text-sm ${
+                  style={{ '--i': i }}
+                  className={`aeye-rise relative flex flex-col overflow-hidden rounded-3xl border p-5 ${
                     past
-                      ? 'border-paper-300 bg-paper-200 text-slate-400'
+                      ? 'border-hairline bg-glass opacity-60'
                       : full
-                      ? 'border-rust-500/30 bg-rust-500/10 text-rust-600'
-                      : 'border-sage-500/30 bg-sage-500/10 text-sage-600'
+                      ? 'border-sunshine bg-glass'
+                      : "border-sunshine/40 bg-sunshine-tint after:pointer-events-none after:absolute after:-right-3.5 after:-top-3.5 after:size-10 after:rounded-full after:bg-sunshine after:content-['']"
                   }`}
                 >
-                  <span className="flex items-center gap-2">
-                    {formatDateString(d)}
-                    {past && <span className="text-xs">(already passed)</span>}
-                    {!past && full && <span className="text-xs font-semibold">(fully booked)</span>}
-                  </span>
+                  <p className={`pr-8 ${text.caption}`}>{WEEKDAY_SHORT[weekdayOf(d)]}</p>
+                  <p className="pr-8 font-sans text-[1.75rem] font-bold leading-tight tabular-nums text-ink">{dayNum}</p>
+                  <p className={text.sub}>{formatDateString(d)}</p>
 
-                  <div className="flex flex-wrap items-center gap-2">
+                  <div className="mt-3">
+                    {past ? (
+                      <span className={badge('neutral')}>Already passed</span>
+                    ) : full ? (
+                      <span className={badge('sunshine')}>Fully booked</span>
+                    ) : (
+                      <p className={`tabular-nums ${text.headline}`}>
+                        {left} of {capacity} spots left
+                      </p>
+                    )}
+                    <p className={`mt-1 tabular-nums ${text.caption}`}>{booked} booked</p>
+                  </div>
+
+                  <div className="mt-4 flex flex-wrap items-center gap-2">
                     {isEditing ? (
                       <>
-                        <label className="flex items-center gap-2 font-sans text-xs text-ink-900">
+                        <label className="flex items-center gap-2 font-sans text-sm font-medium text-ink">
                           Patients per day
                           <input
                             type="number"
                             min="1"
                             value={editSlots}
                             onChange={(e) => setEditSlots(e.target.value)}
-                            className="w-16 rounded-lg border border-paper-300 bg-white px-2 py-1.5 font-sans text-xs text-ink-900 outline-none focus:border-ink-500 focus:ring-2 focus:ring-ink-500/20"
+                            className={`${input} w-24`}
                           />
                         </label>
                         <button
                           type="button"
                           onClick={() => handleSaveSlots(d)}
                           disabled={savingDate === d}
-                          className={btn.primary}
+                          className={`${btn.primary} ${btnSmall}`}
                         >
                           Save
                         </button>
-                        <button type="button" onClick={() => setEditingDate(null)} className={btn.secondary}>
+                        <button type="button" onClick={() => setEditingDate(null)} className={`${btn.secondary} ${btnSmall}`}>
                           Cancel
                         </button>
                       </>
                     ) : (
-                      <>
-                        <span className="mr-1 font-sans text-xs font-medium">
-                          {booked} of {capacity} spots booked
-                        </span>
-                        {!past && (
-                          <button type="button" onClick={() => startEditingSlots(d)} className={btn.secondary}>
-                            Change number
-                          </button>
-                        )}
-                      </>
+                      !past && (
+                        <button type="button" onClick={() => startEditingSlots(d)} className={`${btn.secondary} ${btnSmall}`}>
+                          Change number
+                        </button>
+                      )
                     )}
                     <button
                       type="button"
                       onClick={() => handleRemoveDate(d)}
                       disabled={savingDate === d}
                       aria-label={`Remove ${formatDateString(d)}`}
-                      className={btn.dangerQuiet}
+                      className={`${btn.dangerQuiet} ${btnSmall}`}
                     >
                       Remove
                     </button>
@@ -339,6 +360,6 @@ export default function AvailabilityManager() {
           </ul>
         )}
       </div>
-    </section>
+    </div>
   );
 }

@@ -32,7 +32,7 @@ export const btn = {
 };
 
 // Add after a btn.* class for the smaller buttons inside table rows (36px; stays 44px on touch screens)
-export const btnSmall = 'min-h-9 px-4 text-sm [@media(pointer:coarse)]:min-h-11';
+export const btnSmall = 'min-h-9! px-4! text-sm! [@media(pointer:coarse)]:min-h-11!';
 
 // Text links in the brand green
 export const link = `rounded font-semibold text-primary underline underline-offset-2 hover:text-primary-dark ${focusRing}`;
