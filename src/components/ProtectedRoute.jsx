@@ -6,7 +6,7 @@ export default function ProtectedRoute({ children, allowedRoles }) {
 
   if (loading) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-paper-100">
+      <div className="flex min-h-screen items-center justify-center">
         <p className="font-sans text-sm text-slate-600">Loading…</p>
       </div>
     );

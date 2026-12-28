@@ -158,7 +158,7 @@ export default function Terms({ standalone = false }) {
   if (!standalone) return content;
 
   return (
-    <div className="min-h-screen bg-paper-100 px-6 py-10">
+    <div className="min-h-screen px-6 py-10">
       <div className="mx-auto max-w-3xl">
         {content}
         <Link to="/clinic-signup" className="mt-6 inline-block font-sans text-sm font-semibold text-ink-900 underline">

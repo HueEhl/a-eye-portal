@@ -67,7 +67,7 @@ export default function Login() {
   const redirectReason = location.state?.reason;
 
   return (
-    <div className="min-h-screen bg-paper-100 flex flex-col md:flex-row">
+    <div className="min-h-screen flex flex-col md:flex-row">
       {/* */}
       <div className="relative md:w-[42%] bg-gradient-to-br from-ink-900 via-ink-900 to-ink-700 text-paper-100 flex flex-col justify-between overflow-hidden px-8 py-10 md:px-14 md:py-16">
         {/*  */}

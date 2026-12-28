@@ -93,7 +93,7 @@ export default function ClinicDashboard() {
 
   if (clinStatus === 'deactivated') {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-paper-100 px-6 text-center">
+      <div className="flex min-h-screen items-center justify-center px-6 text-center">
         <div>
           <h2 className="font-display text-xl text-ink-900">Your clinic account is suspended</h2>
           <p className="mt-3 font-sans text-sm text-slate-600">

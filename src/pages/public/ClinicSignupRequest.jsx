@@ -193,7 +193,7 @@ export default function ClinicSignupRequest() {
 
   if (submitted) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-paper-100 px-6">
+      <div className="flex min-h-screen items-center justify-center px-6">
         <div className="max-w-sm text-center">
           <h1 className="font-display text-2xl text-ink-900">Application sent</h1>
           <p className="mt-3 font-sans text-sm text-slate-600">
@@ -213,7 +213,7 @@ export default function ClinicSignupRequest() {
   }
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-paper-100 px-6 py-12">
+    <div className="flex min-h-screen items-center justify-center px-6 py-12">
       <div className="w-full max-w-4xl">
         <h1 className="font-display text-2xl text-ink-900">Apply to join A-Eye</h1>
         <p className="mt-2 font-sans text-sm text-slate-600">

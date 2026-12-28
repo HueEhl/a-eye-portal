@@ -10,7 +10,7 @@ export default function DashboardLayout({ portalLabel, navItems, banner = null }
   const { currentUser, logout } = useAuth();
 
   return (
-    <div className="min-h-screen bg-paper-100 md:flex md:h-screen md:overflow-hidden">
+    <div className="min-h-screen md:flex md:h-screen md:overflow-hidden">
       {/* Sidebar (a top bar on phones) */}
       <aside className="border-b border-paper-300 bg-white md:flex md:h-full md:w-60 md:shrink-0 md:flex-col md:border-b-0 md:border-r">
         <div className="flex items-center justify-between gap-3 px-4 py-3 md:px-6 md:py-6">

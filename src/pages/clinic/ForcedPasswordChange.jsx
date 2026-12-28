@@ -70,7 +70,7 @@ export default function ForcedPasswordChange() {
   }
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-paper-100 px-6">
+    <div className="flex min-h-screen items-center justify-center px-6">
       <div className="w-full max-w-sm">
         <h2 className="font-display text-2xl text-ink-900">Make your own password</h2>
         <p className="mt-2 font-sans text-sm text-slate-600">

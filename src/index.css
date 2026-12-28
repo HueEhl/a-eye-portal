@@ -1,36 +1,98 @@
-@import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&display=swap');
 @import "tailwindcss";
 
+/* A-Eye Playful v3 tokens (DESIGN.md section 2). Pages use these through Tailwind classes, never raw hex. */
 @theme {
-  --color-ink-950: #04211e;
-  --color-ink-900: #0b3d38;
-  --color-ink-700: #0f5c56;
-  --color-ink-500: #1a8378;
-  --color-slate-600: #4f6b68;
-  --color-slate-400: #7d9794;
+  /* Greens and text */
+  --color-primary: #1B6B4F;
+  --color-primary-dark: #0E4430;
+  --color-ink: #0E4430;
+  --color-ink-2: #365E4F;
+  --color-ink-3: #4D6B5F;
 
-  --color-paper-100: #f7faf9;
-  --color-paper-200: #edf3f1;
-  --color-paper-300: #dbe6e3;
+  /* Surfaces and lines */
+  --color-surface-tint: #E3EFEA;
+  --color-hairline: #D2E4DB;
+  --color-separator: #C6DDD5;
+  --color-glass: rgb(255 255 255 / 0.92);
+  --color-glass-strong: rgb(255 255 255 / 0.95);
+  --color-camera: #06140E;
 
-  --color-amber-600: #b6912e;
-  --color-amber-500: #e8c158;
-  --color-amber-300: #fde9a8;
+  /* Accents: solid (circles, bars, rings only, never text) / text / tint */
+  --color-sunshine: #F2C14E;
+  --color-sunshine-text: #6E5100;
+  --color-sunshine-tint: #FFF6DC;
+  --color-sky: #3A9BB0;
+  --color-sky-text: #1B5F6E;
+  --color-sky-tint: #E2F3F6;
+  --color-lilac: #8B7FD1;
+  --color-lilac-text: #4F429A;
+  --color-lilac-tint: #EFEDFB;
+  --color-mint: #5CC08F;
+  --color-mint-text: #1A6B45;
+  --color-mint-tint: #E4F7EC;
+  --color-star: #8C6A00;
 
-  --color-sage-600: #3f7a52;
-  --color-sage-500: #55a06d;
+  /* Urgency and destructive (reserved, never decorative) */
+  --color-urgent: #D32F2F;
+  --color-urgent-text: #B71C1C;
+  --color-urgent-tint: #FCE8E8;
+  --color-semi: #D84315;
+  --color-semi-text: #BF360C;
+  --color-semi-tint: #FFF0E6;
+  --color-routine: #0E4430;
+  --color-routine-text: #0E4430;
+  --color-routine-tint: #E2F1EB;
 
-  --color-rust-600: #a03f30;
-  --color-rust-500: #c1503d;
+  /* Background gradient stops (same as the app's bg_app_gradient) */
+  --color-bg-start: #E2F1E8;
+  --color-bg-center: #F3F8F4;
+  --color-bg-end: #DDEDE8;
 
-  --font-display: 'Space Grotesk', ui-sans-serif, system-ui, sans-serif;
-  --font-sans: 'Inter', ui-sans-serif, system-ui, sans-serif;
+  /* TEMPORARY aliases: the old palette names point at the new values so every page keeps working
+     until it is restyled. Removed in step 11; do not use them in new code. */
+  --color-ink-950: #0E4430;
+  --color-ink-900: #0E4430;
+  --color-ink-700: #1B6B4F;
+  --color-ink-500: #1B6B4F;
+  --color-slate-600: #365E4F;
+  --color-slate-400: #4D6B5F;
+  --color-paper-100: #F3F8F4;
+  --color-paper-200: #E3EFEA;
+  --color-paper-300: #D2E4DB;
+  --color-amber-600: #6E5100;
+  --color-amber-500: #F2C14E;
+  --color-amber-300: #FFF6DC;
+  --color-sage-600: #1A6B45;
+  --color-sage-500: #5CC08F;
+  --color-rust-600: #B71C1C;
+  --color-rust-500: #D32F2F;
+
+  /* Type: one family; titles use the same font, bolder */
+  --font-sans: 'Figtree', ui-sans-serif, system-ui, sans-serif;
+  --font-display: 'Figtree', ui-sans-serif, system-ui, sans-serif; /* TEMPORARY alias, removed in step 11 */
 }
 
 body {
   font-family: var(--font-sans);
-  background-color: var(--color-paper-100);
-  color: var(--color-ink-900);
+  color: var(--color-ink);
+  background-color: var(--color-bg-center);
+}
+
+/* App background (DESIGN.md section 1): soft slanted green gradient with three faint accent circles partly
+   off-screen (sunshine top-right, sky top-left, lilac mid-right). A fixed layer behind everything, so it stays put
+   while pages scroll, and it works on phones where background-attachment: fixed is ignored. */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(circle 300px at calc(100% + 40px) -30px, rgb(242 193 78 / 0.18) 99%, transparent 100%),
+    radial-gradient(circle 260px at -20px 60px, rgb(58 155 176 / 0.15) 99%, transparent 100%),
+    radial-gradient(circle 220px at calc(100% + 60px) 45%, rgb(139 127 209 / 0.15) 99%, transparent 100%),
+    linear-gradient(135deg, var(--color-bg-start), var(--color-bg-center) 50%, var(--color-bg-end));
 }
 
 @media (prefers-reduced-motion: reduce) {
