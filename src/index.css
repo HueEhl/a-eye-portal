@@ -143,6 +143,15 @@ input[type='radio'] {
   to { background-position: 100% 100%; }
 }
 
+/* Login: the big sunshine circle slowly "breathes" */
+.aeye-breathe {
+  animation: aeye-breathe 6s ease-in-out infinite alternate;
+}
+@keyframes aeye-breathe {
+  from { transform: scale(1); }
+  to { transform: scale(1.06); }
+}
+
 /* Rows and cards fade and slide up one after another. Set style={{ '--i': index }}; only the first 12 wait. */
 .aeye-rise {
   animation: aeye-rise 240ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
@@ -228,6 +237,7 @@ html.aeye-paused *::after {
   }
   body::before,
   .aeye-hero,
+  .aeye-breathe,
   .aeye-skeleton {
     animation: none !important;
   }

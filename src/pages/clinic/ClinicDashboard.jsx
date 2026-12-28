@@ -8,7 +8,7 @@ import { getMissingProfileItems } from '../../utils/clinicProfile';
 import { computeOwed, isFeaturedPayment } from '../../utils/billing';
 import DashboardLayout from '../../components/DashboardLayout';
 import ForcedPasswordChange from './ForcedPasswordChange';
-import { btn, pageBanner } from '../../components/ui';
+import { btn, card, hero, pageBanner, text } from '../../components/ui';
 
 const PROFILE_PATH = '/clinic/profile';
 const BILLING_PATH = '/clinic/billing';
@@ -93,19 +93,22 @@ export default function ClinicDashboard() {
 
   if (clinStatus === 'deactivated') {
     return (
-      <div className="flex min-h-screen items-center justify-center px-6 text-center">
-        <div>
-          <h2 className="font-display text-xl text-ink-900">Your clinic account is suspended</h2>
-          <p className="mt-3 font-sans text-sm text-slate-600">
-            An A-Eye admin has suspended your clinic account, so you can't use the portal for now.
-            Please contact A-Eye to find out why.
-          </p>
-          <button
-            onClick={logout}
-            className="mt-6 rounded-lg border border-paper-300 px-4 py-2 font-sans text-sm font-medium text-ink-900 hover:bg-paper-100"
-          >
-            Log out
-          </button>
+      <div className="flex min-h-screen items-center justify-center px-4 py-10 sm:px-6">
+        <div className="w-full max-w-md">
+          <div className={hero}>
+            <h2 className="relative font-sans text-2xl font-bold leading-tight sm:text-[1.75rem]">
+              Your clinic account is suspended
+            </h2>
+          </div>
+          <div className={`mt-4 ${card}`}>
+            <p className={text.body}>
+              An A-Eye admin has suspended your clinic account, so you can't use the portal for now.
+              Please contact A-Eye to find out why.
+            </p>
+            <button onClick={logout} className={`${btn.secondary} mt-5`}>
+              Log out
+            </button>
+          </div>
         </div>
       </div>
     );

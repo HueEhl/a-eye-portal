@@ -15,6 +15,7 @@ import { updatePassword, reauthenticateWithCredential, EmailAuthProvider } from 
 import { db } from '../../firebase';
 import { useAuth } from '../../context/AuthContext';
 import PasswordChecklist from '../../components/PasswordChecklist';
+import { banner, btn, card, hero, input, label } from '../../components/ui';
 import { isStrongPassword } from '../../utils/password';
 
 export default function ForcedPasswordChange() {
@@ -70,63 +71,61 @@ export default function ForcedPasswordChange() {
   }
 
   return (
-    <div className="flex min-h-screen items-center justify-center px-6">
-      <div className="w-full max-w-sm">
-        <h2 className="font-display text-2xl text-ink-900">Make your own password</h2>
-        <p className="mt-2 font-sans text-sm text-slate-600">
-          You logged in with a temporary password. Please make your own password before you continue.
-        </p>
+    <div className="flex min-h-screen items-center justify-center px-4 py-10 sm:px-6">
+      <div className="w-full max-w-md">
+        <div className={hero}>
+          <h2 className="relative font-sans text-2xl font-bold leading-tight sm:text-[1.75rem]">Make your own password</h2>
+          <p className="relative mt-2 font-sans text-base text-white/90">
+            You logged in with a temporary password. Please make your own password before you continue.
+          </p>
+        </div>
 
-        <form onSubmit={handleSubmit} className="mt-6 space-y-4" noValidate>
+        <form onSubmit={handleSubmit} className={`mt-4 space-y-5 ${card}`} noValidate>
           <div>
-            <label htmlFor="tempPassword" className="block font-sans text-sm font-medium text-ink-900">Temporary password</label>
+            <label htmlFor="tempPassword" className={label}>Temporary password</label>
             <input
               id="tempPassword"
               type="password"
               autoComplete="current-password"
               value={currentPassword}
               onChange={(e) => setCurrentPassword(e.target.value)}
-              className="mt-1.5 w-full rounded-lg border border-paper-300 bg-white px-3.5 py-2.5 font-sans text-sm text-ink-900 outline-none focus:border-ink-500 focus:ring-2 focus:ring-ink-500/20"
+              className={input}
             />
           </div>
           <div>
-            <label htmlFor="newPassword" className="block font-sans text-sm font-medium text-ink-900">New password</label>
+            <label htmlFor="newPassword" className={label}>New password</label>
             <input
               id="newPassword"
               type="password"
               autoComplete="new-password"
               value={newPassword}
               onChange={(e) => setNewPassword(e.target.value)}
-              className="mt-1.5 w-full rounded-lg border border-paper-300 bg-white px-3.5 py-2.5 font-sans text-sm text-ink-900 outline-none focus:border-ink-500 focus:ring-2 focus:ring-ink-500/20"
+              className={input}
             />
             <PasswordChecklist password={newPassword} />
           </div>
           <div>
-            <label htmlFor="confirmPassword" className="block font-sans text-sm font-medium text-ink-900">Type the new password again</label>
+            <label htmlFor="confirmPassword" className={label}>Type the new password again</label>
             <input
               id="confirmPassword"
               type="password"
               autoComplete="new-password"
               value={confirmPassword}
               onChange={(e) => setConfirmPassword(e.target.value)}
-              className="mt-1.5 w-full rounded-lg border border-paper-300 bg-white px-3.5 py-2.5 font-sans text-sm text-ink-900 outline-none focus:border-ink-500 focus:ring-2 focus:ring-ink-500/20"
+              className={input}
             />
           </div>
 
           {error && (
-            <p role="alert" className="font-sans text-sm text-rust-600">{error}</p>
+            <p role="alert" className={banner.error}>{error}</p>
           )}
 
-          <button
-            type="submit"
-            disabled={saving}
-            className="w-full rounded-lg bg-ink-900 px-4 py-2.5 font-sans text-sm font-semibold text-paper-100 transition-all duration-200 hover:bg-ink-700 hover:shadow-md active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60"
-          >
+          <button type="submit" disabled={saving} className={`${btn.primary} w-full`}>
             {saving ? 'Saving…' : 'Save and continue'}
           </button>
         </form>
 
-        <button onClick={logout} className="mt-6 font-sans text-xs text-slate-400 underline">
+        <button onClick={logout} className={`${btn.plain} mt-3`}>
           Log out instead
         </button>
       </div>

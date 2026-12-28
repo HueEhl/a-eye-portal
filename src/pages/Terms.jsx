@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom';
+import { card, link, text } from '../components/ui';
 
 const CONTACT_EMAIL = 'lauronu.l.03@gmail.com';
 const TERMS_VERSION = '1.1';
@@ -124,26 +125,26 @@ const SECTIONS = [
 
 export default function Terms({ standalone = false }) {
   const content = (
-    <section className="rounded-xl border border-paper-300 bg-white p-6 shadow-sm">
-      <h3 className="font-display text-lg text-ink-900">Terms and Conditions</h3>
-      <p className="mt-1 font-sans text-xs text-slate-400">
+    <section className={card}>
+      <h2 className={text.pageTitle}>Terms and conditions</h2>
+      <p className={`mt-1 ${text.caption}`}>
         Version {TERMS_VERSION} · Last updated {LAST_UPDATED}
       </p>
-      <p className="mt-3 font-sans text-sm text-slate-600">
+      <p className={`mt-3 max-w-prose ${text.sub}`}>
         Please read these rules carefully. They apply to every clinic that applies to A-Eye or uses this website.
       </p>
 
-      <div className="mt-6 space-y-6">
+      <div className="mt-6 max-w-prose space-y-6">
         {SECTIONS.map((s) => (
           <div key={s.title}>
-            <h4 className="font-display text-base text-ink-900">{s.title}</h4>
+            <h3 className={text.headline}>{s.title}</h3>
             {s.body?.map((p, i) => (
-              <p key={i} className="mt-2 font-sans text-sm leading-relaxed text-slate-600">
+              <p key={i} className={`mt-2 ${text.body}`}>
                 {p}
               </p>
             ))}
             {s.points && (
-              <ul className="mt-2 list-disc space-y-1 pl-5 font-sans text-sm leading-relaxed text-slate-600">
+              <ul className="mt-2 list-disc space-y-1.5 pl-5 font-sans text-base leading-normal text-ink marker:text-ink-3">
                 {s.points.map((p, i) => (
                   <li key={i}>{p}</li>
                 ))}
@@ -158,10 +159,10 @@ export default function Terms({ standalone = false }) {
   if (!standalone) return content;
 
   return (
-    <div className="min-h-screen px-6 py-10">
+    <div className="min-h-screen px-4 py-10 sm:px-6">
       <div className="mx-auto max-w-3xl">
         {content}
-        <Link to="/clinic-signup" className="mt-6 inline-block font-sans text-sm font-semibold text-ink-900 underline">
+        <Link to="/clinic-signup" className={`mt-6 inline-block ${link}`}>
           Back to the application form
         </Link>
       </div>

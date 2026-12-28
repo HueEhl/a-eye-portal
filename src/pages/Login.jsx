@@ -3,6 +3,7 @@ import { useNavigate, useLocation, Link } from 'react-router-dom';
 import { signInWithEmailAndPassword } from 'firebase/auth';
 import { doc, getDoc } from 'firebase/firestore';
 import { auth, db } from '../firebase';
+import { banner, btn, card, input, label, link, text } from '../components/ui';
 
 function friendlyAuthError(code) {
   switch (code) {
@@ -67,132 +68,124 @@ export default function Login() {
   const redirectReason = location.state?.reason;
 
   return (
-    <div className="min-h-screen flex flex-col md:flex-row">
-      {/* */}
-      <div className="relative md:w-[42%] bg-gradient-to-br from-ink-900 via-ink-900 to-ink-700 text-paper-100 flex flex-col justify-between overflow-hidden px-8 py-10 md:px-14 md:py-16">
-        {/*  */}
+    <div className="flex min-h-screen flex-col md:flex-row">
+      {/* Hero panel: a short strip on phones, the left 42% on larger screens */}
+      <div className="aeye-hero relative flex flex-col justify-between overflow-hidden px-6 py-8 text-white md:w-[42%] md:px-12 md:py-14 lg:px-14 lg:py-16">
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute -right-20 -top-20 h-72 w-72 rounded-full bg-amber-500/20 blur-3xl md:-right-10 md:-top-10"
-        />
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute -bottom-32 -left-16 h-64 w-64 rounded-full bg-ink-500/40 blur-3xl"
+          className="aeye-breathe pointer-events-none absolute -right-16 -top-16 size-56 rounded-full bg-sunshine/25 md:-right-20 md:-top-20 md:size-80"
         />
 
         <div className="relative">
-          <img src="/logo.png" alt="A-Eye" className="h-16 w-16 drop-shadow-lg" />
-          <p className="mt-6 font-sans text-xs tracking-[0.25em] uppercase text-amber-300">
-            Clinic &amp; Admin Portal
-          </p>
-          <h1 className="mt-3 font-display text-4xl md:text-5xl font-semibold leading-tight">
-            A-Eye
-          </h1>
-          <p className="mt-6 max-w-xs font-sans text-sm leading-relaxed text-paper-200/80">
+          <div className="flex items-center gap-3 md:block">
+            <img src="/logo.png" alt="" className="size-12 md:size-16" />
+            <div className="md:mt-6">
+              <p className="font-sans text-sm font-medium text-white/80">Clinic and admin portal</p>
+              <h1 className={`mt-1 ${text.hero}`}>A-Eye</h1>
+            </div>
+          </div>
+          <p className="mt-4 max-w-xs font-sans text-base leading-relaxed text-white/90 md:mt-6">
             Helps people who used the A-Eye app get checked by a nearby
             eye clinic.
           </p>
         </div>
 
-        <div className="relative hidden md:block">
-          <p className="font-sans text-xs leading-relaxed text-paper-200/60 max-w-xs">
-            Clinics set their open dates and mark which patients came.
-            Admins review clinic applications and see overall totals only.
-            A person's eye check results are never shown here.
-          </p>
-        </div>
+        <p className="relative mt-10 hidden max-w-xs font-sans text-sm leading-relaxed text-white/80 md:block">
+          Clinics set their open dates and mark which patients came.
+          Admins review clinic applications and see overall totals only.
+          A person's eye check results are never shown here.
+        </p>
       </div>
 
-      {/*  */}
-      <div className="flex flex-1 items-center justify-center px-6 py-12 md:px-12">
-        <div className="w-full max-w-sm">
-          <h2 className="font-display text-2xl text-ink-900">Log in</h2>
-          <p className="mt-2 font-sans text-sm text-slate-600">
-            Use the email and password for your clinic or admin account.
-          </p>
+      {/* Log in form */}
+      <div className="flex flex-1 items-center justify-center px-4 py-10 sm:px-6 md:px-12">
+        <div className="w-full max-w-md">
+          <div className={card}>
+            <h2 className={text.pageTitle}>Log in</h2>
+            <p className={`mt-1 ${text.sub}`}>
+              Use the email and password for your clinic or admin account.
+            </p>
 
-          {redirectReason && (
-            <div className="mt-6 rounded-lg border border-amber-300 bg-amber-300/15 px-4 py-3 font-sans text-sm text-amber-600">
-              {redirectReason}
-            </div>
-          )}
-
-          <form onSubmit={handleSubmit} className="mt-8 space-y-5" noValidate>
-            <div>
-              <label htmlFor="email" className="block font-sans text-sm font-medium text-ink-900">
-                Email address
-              </label>
-              <input
-                id="email"
-                type="email"
-                autoComplete="username"
-                required
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                className="mt-1.5 w-full rounded-lg border border-paper-300 bg-white px-3.5 py-2.5 font-sans text-sm text-ink-900 outline-none transition focus:border-ink-500 focus:ring-2 focus:ring-ink-500/20"
-                placeholder="you@clinic.com"
-              />
-            </div>
-
-            <div>
-              <div className="flex items-center justify-between">
-                <label htmlFor="password" className="block font-sans text-sm font-medium text-ink-900">
-                  Password
-                </label>
-                <Link to="/forgot-password" className="font-sans text-xs font-medium text-ink-900 underline">
-                  Forgot password?
-                </Link>
-              </div>
-              <div className="relative mt-1.5">
-                <input
-                  id="password"
-                  type={showPassword ? 'text' : 'password'}
-                  autoComplete="current-password"
-                  required
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  className="w-full rounded-lg border border-paper-300 bg-white px-3.5 py-2.5 pr-16 font-sans text-sm text-ink-900 outline-none transition focus:border-ink-500 focus:ring-2 focus:ring-ink-500/20"
-                  placeholder="••••••••"
-                />
-                <button
-                  type="button"
-                  onClick={() => setShowPassword((s) => !s)}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 font-sans text-xs font-medium text-slate-600 hover:text-ink-900"
-                >
-                  {showPassword ? 'Hide' : 'Show'}
-                </button>
-              </div>
-            </div>
-
-            {error && (
-              <div role="alert" className="rounded-lg border border-rust-500/30 bg-rust-500/10 px-4 py-3 font-sans text-sm text-rust-600">
-                {error}
+            {redirectReason && (
+              <div role="status" className={`mt-5 ${banner.attention}`}>
+                {redirectReason}
               </div>
             )}
 
-            <button
-              type="submit"
-              disabled={submitting}
-              className="w-full rounded-lg bg-ink-900 px-4 py-2.5 font-sans text-sm font-semibold text-paper-100 transition hover:bg-ink-700 focus:outline-none focus:ring-2 focus:ring-ink-500/40 disabled:cursor-not-allowed disabled:opacity-60"
-            >
-              {submitting ? 'Logging in…' : 'Log in'}
-            </button>
-          </form>
+            <form onSubmit={handleSubmit} className="mt-6 space-y-5" noValidate>
+              <div>
+                <label htmlFor="email" className={label}>
+                  Email address
+                </label>
+                <input
+                  id="email"
+                  type="email"
+                  autoComplete="username"
+                  required
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  className={input}
+                  placeholder="you@clinic.com"
+                />
+              </div>
 
-          <div className="mt-8 rounded-lg border border-paper-300 bg-white px-4 py-3">
-            <p className="font-sans text-sm text-ink-900">
+              <div>
+                <div className="mb-1.5 flex items-center justify-between gap-3">
+                  <label htmlFor="password" className="font-sans text-sm font-medium text-ink">
+                    Password
+                  </label>
+                  <Link to="/forgot-password" className={`text-sm ${link}`}>
+                    Forgot password?
+                  </Link>
+                </div>
+                <div className="relative">
+                  <input
+                    id="password"
+                    type={showPassword ? 'text' : 'password'}
+                    autoComplete="current-password"
+                    required
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    className={`${input} pr-20`}
+                    placeholder="••••••••"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword((s) => !s)}
+                    aria-pressed={showPassword}
+                    className="absolute right-1.5 top-1/2 min-h-9 -translate-y-1/2 rounded-full px-3 font-sans text-sm font-semibold text-primary hover:bg-surface-tint focus:outline-none focus-visible:ring-[3px] focus-visible:ring-primary/45"
+                  >
+                    {showPassword ? 'Hide' : 'Show'}
+                  </button>
+                </div>
+              </div>
+
+              {error && (
+                <div role="alert" className={banner.error}>
+                  {error}
+                </div>
+              )}
+
+              <button type="submit" disabled={submitting} className={`${btn.primary} w-full`}>
+                {submitting ? 'Logging in…' : 'Log in'}
+              </button>
+            </form>
+          </div>
+
+          <div className={`mt-4 ${card}`}>
+            <p className={text.body}>
               New clinic?{' '}
-              <Link to="/clinic-signup" className="font-semibold text-ink-900 underline">
+              <Link to="/clinic-signup" className={link}>
                 Apply to join A-Eye
               </Link>
             </p>
-            <p className="mt-1 font-sans text-xs text-slate-600">
+            <p className={`mt-1 ${text.sub}`}>
               Once A-Eye approves your clinic, we'll email you a link to
               set your password.
             </p>
           </div>
 
-          <p className="mt-4 font-sans text-xs text-slate-400">
+          <p className={`mt-4 px-2 ${text.caption}`}>
             Can't log in? Click "Forgot password?" above, or contact A-Eye.
           </p>
         </div>
