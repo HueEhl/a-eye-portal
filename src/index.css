@@ -52,28 +52,8 @@
   --color-bg-center: #F3F8F4;
   --color-bg-end: #DDEDE8;
 
-  /* TEMPORARY aliases: the old palette names point at the new values so every page keeps working
-     until it is restyled. Removed in step 11; do not use them in new code. */
-  --color-ink-950: #0E4430;
-  --color-ink-900: #0E4430;
-  --color-ink-700: #1B6B4F;
-  --color-ink-500: #1B6B4F;
-  --color-slate-600: #365E4F;
-  --color-slate-400: #4D6B5F;
-  --color-paper-100: #F3F8F4;
-  --color-paper-200: #E3EFEA;
-  --color-paper-300: #D2E4DB;
-  --color-amber-600: #6E5100;
-  --color-amber-500: #F2C14E;
-  --color-amber-300: #FFF6DC;
-  --color-sage-600: #1A6B45;
-  --color-sage-500: #5CC08F;
-  --color-rust-600: #B71C1C;
-  --color-rust-500: #D32F2F;
-
   /* Type: one family; titles use the same font, bolder */
   --font-sans: 'Figtree', ui-sans-serif, system-ui, sans-serif;
-  --font-display: 'Figtree', ui-sans-serif, system-ui, sans-serif; /* TEMPORARY alias, removed in step 11 */
 }
 
 body {

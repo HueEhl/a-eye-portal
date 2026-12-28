@@ -474,7 +474,7 @@ export default function EnrollmentRequests() {
               <h2 className="font-sans text-2xl font-bold leading-tight sm:text-[1.75rem]">Clinic applications</h2>
               {!loading && <LiveDot ok={liveOk} onDark />}
             </div>
-            <p className="mt-2 max-w-prose font-sans text-base text-white/90">
+            <p className="mt-2 max-w-prose font-sans text-base text-white">
               Check the clinics that want to join A-Eye. When you approve a
               clinic, we make its login and email it a link to set a password.
             </p>
@@ -488,7 +488,7 @@ export default function EnrollmentRequests() {
             >
               {backfilling ? 'Adding to map…' : 'Put missing clinics on the map'}
             </button>
-            <p className="mt-1.5 font-sans text-sm text-white/80">
+            <p className="mt-1.5 font-sans text-sm text-white">
               {backfillStatus || 'For approved clinics not on the map yet.'}
             </p>
           </div>

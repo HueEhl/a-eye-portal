@@ -75,7 +75,7 @@ export default function ForcedPasswordChange() {
       <div className="w-full max-w-md">
         <div className={hero}>
           <h2 className="relative font-sans text-2xl font-bold leading-tight sm:text-[1.75rem]">Make your own password</h2>
-          <p className="relative mt-2 font-sans text-base text-white/90">
+          <p className="relative mt-2 font-sans text-base text-white">
             You logged in with a temporary password. Please make your own password before you continue.
           </p>
         </div>

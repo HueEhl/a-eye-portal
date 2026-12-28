@@ -80,17 +80,17 @@ export default function Login() {
           <div className="flex items-center gap-3 md:block">
             <img src="/logo.png" alt="" className="size-12 md:size-16" />
             <div className="md:mt-6">
-              <p className="font-sans text-sm font-medium text-white/80">Clinic and admin portal</p>
+              <p className="font-sans text-sm font-medium text-white">Clinic and admin portal</p>
               <h1 className={`mt-1 ${text.hero}`}>A-Eye</h1>
             </div>
           </div>
-          <p className="mt-4 max-w-xs font-sans text-base leading-relaxed text-white/90 md:mt-6">
+          <p className="mt-4 max-w-xs font-sans text-base leading-relaxed text-white md:mt-6">
             Helps people who used the A-Eye app get checked by a nearby
             eye clinic.
           </p>
         </div>
 
-        <p className="relative mt-10 hidden max-w-xs font-sans text-sm leading-relaxed text-white/80 md:block">
+        <p className="relative mt-10 hidden max-w-xs font-sans text-sm leading-relaxed text-white md:block">
           Clinics set their open dates and mark which patients came.
           Admins review clinic applications and see overall totals only.
           A person's eye check results are never shown here.

@@ -139,6 +139,7 @@ export default function ClinicDocuments() {
                 <input
                   type="file"
                   accept=".jpg,.jpeg,.png"
+                  aria-label={`Upload ${label}`}
                   className="sr-only"
                   onChange={(e) => handleFile(key, e)}
                 />

@@ -220,11 +220,11 @@ export default function ClinicProfile() {
   return (
     <div className="space-y-6">
     <div className={hero}>
-      <p className="relative font-sans text-sm font-medium text-white/80">Clinic profile</p>
+      <p className="relative font-sans text-sm font-medium text-white">Clinic profile</p>
       <h2 className="relative mt-1 font-sans text-2xl font-bold leading-tight sm:text-[1.75rem]">
         Welcome{savedName ? `, ${savedName}` : ''}
       </h2>
-      <p className="relative mt-2 max-w-prose font-sans text-base text-white/90">
+      <p className="relative mt-2 max-w-prose font-sans text-base text-white">
         Patients and A-Eye admins see these details about your clinic.
       </p>
     </div>
