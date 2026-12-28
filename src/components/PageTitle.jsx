@@ -17,10 +17,13 @@ export default function PageTitle({ title, description, live, children }) {
   );
 }
 
-export function LiveDot({ ok = true }) {
+// onDark: white text, for use on the green hero panel
+export function LiveDot({ ok = true, onDark = false }) {
   return (
-    <span className={`inline-flex items-center gap-2 ${text.caption}`}>
-      <span aria-hidden="true" className={`relative inline-flex size-2 rounded-full ${ok ? 'bg-mint aeye-live' : 'bg-ink-3'}`} />
+    <span
+      className={`inline-flex items-center gap-2 ${onDark ? 'font-sans text-sm font-medium text-white/90' : text.caption}`}
+    >
+      <span aria-hidden="true" className={`relative inline-flex size-2 rounded-full ${ok ? 'bg-mint aeye-live' : onDark ? 'bg-white/50' : 'bg-ink-3'}`} />
       <span aria-hidden="true">{ok ? 'Live' : 'Not updating'}</span>
       <span className="sr-only">{ok ? 'Updates live' : 'Not updating right now'}</span>
     </span>

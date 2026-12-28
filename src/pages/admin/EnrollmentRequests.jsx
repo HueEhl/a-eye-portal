@@ -7,7 +7,15 @@ import { formatTimestamp } from '../../utils/formatDate';
 import { geocodeAddress, wait } from '../../utils/geocode';
 import { CLINIC_DOCS, docLabel } from '../../utils/clinicDocs';
 import { isStrongPassword } from '../../utils/password';
-import { btn, input, card, tabList, tab } from '../../components/ui';
+import {
+  badge, banner, btn, btnSmall, card, dialog, empty, hero, input, rowBar, tab, tabCount, tabList, text, tile, tileButton,
+} from '../../components/ui';
+import { LiveDot } from '../../components/PageTitle';
+import Burst from '../../components/Burst';
+import { SkeletonRows } from '../../components/Skeleton';
+import { useToast } from '../../components/toastContext';
+import { useCountUp } from '../../hooks/useCountUp';
+import { useChangedKeys } from '../../hooks/useChangedKeys';
 
 const TABS = ['pending', 'approved', 'deactivated', 'rejected', 'deleted'];
 // What each tab is called on screen (the values above are what Firestore stores)
@@ -17,6 +25,14 @@ const TAB_LABELS = {
   deactivated: 'Suspended',
   rejected: 'Not approved',
   deleted: 'Removed',
+};
+// Badge and row bar color of each tab (DESIGN.md)
+const TAB_KIND = {
+  pending: 'sunshine',
+  approved: 'mint',
+  deactivated: 'neutral',
+  rejected: 'lilac',
+  deleted: 'neutral',
 };
 
 function isSoftDeleted(clinic) {
@@ -109,25 +125,25 @@ function ApplicationDocuments({ clinic }) {
   }
 
   return (
-    <div className="mt-3">
+    <div className="mt-4">
       {keys.length === 0 ? (
-        <p className="font-sans text-xs text-slate-400">This clinic hasn't uploaded any documents.</p>
+        <p className={text.caption}>This clinic hasn't uploaded any documents.</p>
       ) : (
-        <button type="button" onClick={handleToggle} aria-expanded={open} className={btn.secondary}>
-          {open ? '▾ Hide documents' : `▸ See documents (${keys.length})`}
+        <button type="button" onClick={handleToggle} aria-expanded={open} className={`${btn.secondary} ${btnSmall}`}>
+          {open ? 'Hide documents' : `See documents (${keys.length})`}
         </button>
       )}
 
       {missingRequired && (
-        <p className="mt-2 font-sans text-xs text-rust-600">
+        <p className={`mt-3 ${banner.attention}`}>
           This clinic needs to upload a Business Permit before you can approve it.
         </p>
       )}
 
       {open && (
         <div className="mt-3">
-          {loadingImages && <p className="font-sans text-xs text-slate-600">Loading documents…</p>}
-          {docError && <p className="font-sans text-xs text-rust-600">{docError}</p>}
+          {loadingImages && <SkeletonRows count={1} />}
+          {docError && <p role="alert" className={banner.error}>{docError}</p>}
           {images && (
             <div className="flex flex-wrap gap-3">
               {images.map((img) => (
@@ -135,16 +151,14 @@ function ApplicationDocuments({ clinic }) {
                   key={img.id}
                   type="button"
                   onClick={() => setEnlarged(img)}
-                  className="text-left"
+                  className="w-40 rounded-2xl border border-hairline bg-white/70 p-2 text-left transition hover:-translate-y-0.5 focus:outline-none focus-visible:ring-[3px] focus-visible:ring-primary/45"
                 >
                   <img
                     src={img.doc_data}
-                    alt={docLabel(img.id)}
-                    className="h-28 w-auto rounded-lg border border-paper-300 object-cover transition hover:shadow-md"
+                    alt={`${docLabel(img.id)}: click to see it bigger`}
+                    className="h-28 w-full rounded-xl bg-white object-cover"
                   />
-                  <span className="mt-1 block font-sans text-xs text-slate-600">
-                    {docLabel(img.id)}
-                  </span>
+                  <span className="mt-2 block font-sans text-sm font-medium text-ink">{docLabel(img.id)}</span>
                 </button>
               ))}
             </div>
@@ -157,18 +171,19 @@ function ApplicationDocuments({ clinic }) {
           role="dialog"
           aria-modal="true"
           aria-label={docLabel(enlarged.id)}
-          className="fixed inset-0 z-50 flex flex-col items-center justify-center bg-black/70 p-4"
+          className={dialog.viewer}
           onClick={() => setEnlarged(null)}
         >
-          <p className="mb-2 font-sans text-sm font-semibold text-white">
-            {clinic.clin_name} — {docLabel(enlarged.id)}
+          <p className="mb-3 font-sans text-base font-semibold text-white">
+            {clinic.clin_name}: {docLabel(enlarged.id)}
           </p>
           <img
             src={enlarged.doc_data}
             alt={docLabel(enlarged.id)}
-            className="max-h-[80vh] max-w-full rounded-lg bg-white"
+            className="aeye-pop max-h-[78vh] max-w-full rounded-2xl bg-white"
+            onClick={(e) => e.stopPropagation()}
           />
-          <button type="button" onClick={() => setEnlarged(null)} autoFocus className={`${btn.secondary} mt-3`}>
+          <button type="button" onClick={() => setEnlarged(null)} autoFocus className={`${btn.secondary} mt-4`}>
             Close (Esc)
           </button>
         </div>
@@ -189,6 +204,9 @@ export default function EnrollmentRequests() {
   const [backfilling, setBackfilling] = useState(false);
   const [backfillStatus, setBackfillStatus] = useState('');
   const [search, setSearch] = useState('');
+  const [liveOk, setLiveOk] = useState(true);
+  const [burst, setBurst] = useState(0);
+  const showToast = useToast();
 
   useEffect(() => {
     const clinicsQuery = query(
@@ -206,6 +224,7 @@ export default function EnrollmentRequests() {
       (err) => {
         console.error(err);
         setError('We couldn’t load the clinic applications. Please refresh the page.');
+        setLiveOk(false);
         setLoading(false);
       }
     );
@@ -224,6 +243,14 @@ export default function EnrollmentRequests() {
   }, []);
 
   async function handleDecision(clinicId, status) {
+    // Turning a clinic down or suspending it asks first
+    const name = clinics.find((c) => c.id === clinicId)?.clin_name ?? 'this clinic';
+    const question = {
+      rejected: `Don't approve "${name}"? It moves to the Not approved tab.`,
+      deactivated: `Suspend "${name}"? It can't log in or get new bookings until you bring it back.`,
+    }[status];
+    if (question && !window.confirm(question)) return;
+
     setUpdatingId(clinicId);
     try {
       await updateDoc(doc(db, 'clinics', clinicId), { clin_status: status });
@@ -349,6 +376,8 @@ export default function EnrollmentRequests() {
       await sendPasswordResetEmail(secondaryAuth, email, { url: LOGIN_CONTINUE_URL });
       if (approve) {
         setNotice(`${clinic.clin_name} is approved. We emailed a login link to ${email}.`);
+        setBurst((n) => n + 1);
+        showToast('Clinic approved');
       } else {
         setAccountMessage(clinic.id, 'ok', `Login made. We emailed a login link to ${email}.`);
       }
@@ -428,123 +457,152 @@ export default function EnrollmentRequests() {
         )
     );
   const isManageable = activeTab === 'approved' || activeTab === 'deactivated';
+  const waitingCount = useCountUp(clinics.filter((c) => inTab(c, 'pending')).length);
+  const changed = useChangedKeys(
+    clinics,
+    (c) => c.id,
+    (c) => `${c.clin_status}|${c.clin_isDeleted === true}`,
+    !loading
+  );
 
   return (
-    <section className={card}>
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-        <div>
-          <h3 className="font-display text-lg text-ink-900">Clinic applications</h3>
-          <p className="mt-1 font-sans text-sm text-slate-600">
-            Check the clinics that want to join A-Eye. When you approve a
-            clinic, we make its login and email it a link to set a password.
-          </p>
-        </div>
-        <div className="shrink-0 sm:text-right">
-          <button
-            onClick={handleBackfillCoordinates}
-            disabled={backfilling}
-            title="Uses the address of approved clinics that are not on the map yet to put them on the map in the patient app."
-            className={btn.secondary}
-          >
-            {backfilling ? 'Adding to map…' : 'Put missing clinics on the map'}
-          </button>
-          <p className="mt-1 max-w-[16rem] font-sans text-xs text-slate-400 sm:ml-auto">
-            {backfillStatus || 'For approved clinics not on the map yet.'}
-          </p>
-        </div>
-      </div>
-
-      <div className={tabList} role="tablist">
-        {TABS.map((t) => {
-          const count = clinics.filter((c) => inTab(c, t)).length;
-          return (
+    <div className="space-y-6">
+      <div className={hero}>
+        <div className="relative flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+          <div>
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+              <h2 className="font-sans text-2xl font-bold leading-tight sm:text-[1.75rem]">Clinic applications</h2>
+              {!loading && <LiveDot ok={liveOk} onDark />}
+            </div>
+            <p className="mt-2 max-w-prose font-sans text-base text-white/90">
+              Check the clinics that want to join A-Eye. When you approve a
+              clinic, we make its login and email it a link to set a password.
+            </p>
+          </div>
+          <div className="shrink-0 sm:max-w-[16rem] sm:text-right">
             <button
-              key={t}
-              role="tab"
-              aria-selected={activeTab === t}
-              onClick={() => setActiveTab(t)}
-              className={tab(activeTab === t)}
+              onClick={handleBackfillCoordinates}
+              disabled={backfilling}
+              title="Uses the address of approved clinics that are not on the map yet to put them on the map in the patient app."
+              className={`${btn.secondary} ${btnSmall}`}
             >
-              {TAB_LABELS[t]} <span className="text-xs">({count})</span>
+              {backfilling ? 'Adding to map…' : 'Put missing clinics on the map'}
             </button>
-          );
-        })}
+            <p className="mt-1.5 font-sans text-sm text-white/80">
+              {backfillStatus || 'For approved clinics not on the map yet.'}
+            </p>
+          </div>
+        </div>
       </div>
 
-      <div className="relative mt-4">
-        <label htmlFor="clinicSearch" className="sr-only">Search clinics</label>
-        <input
-          id="clinicSearch"
-          type="search"
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-          placeholder="Search clinic name, address, or email…"
-          className={`${input} pr-9`}
-        />
-        {search && (
-          <button
-            type="button"
-            onClick={() => setSearch('')}
-            aria-label="Clear search"
-            className="absolute right-2 top-1/2 -translate-y-1/2 rounded px-1.5 font-sans text-sm text-slate-400 hover:text-ink-900"
-          >
-            ×
-          </button>
-        )}
+      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+        <button type="button" onClick={() => setActiveTab('pending')} className={`${tile.sunshine} ${tileButton}`}>
+          <p className={text.stat}>{waitingCount}</p>
+          <p className={`mt-2 text-sunshine-text ${text.tileTitle}`}>Waiting for review</p>
+        </button>
       </div>
 
       {error && (
-        <p role="alert" className="mt-4 font-sans text-sm text-rust-600">
+        <p role="alert" className={banner.error}>
           {error}
         </p>
       )}
 
       {notice && (
-        <p role="status" className="mt-4 rounded-lg border border-sage-500/30 bg-sage-500/10 px-4 py-3 font-sans text-sm text-sage-600">
+        <p role="status" className={`relative ${banner.success}`}>
           {notice}
+          <Burst trigger={burst} />
         </p>
       )}
 
-      <div className="mt-4 space-y-3">
-        {loading ? (
-          <p className="font-sans text-sm text-slate-600">Loading…</p>
-        ) : visible.length === 0 ? (
-          <p className="font-sans text-sm text-slate-600">
-            {searchTerm
-              ? `No clinics in "${TAB_LABELS[activeTab]}" match "${search.trim()}".`
-              : `No clinics in "${TAB_LABELS[activeTab]}".`}
-          </p>
-        ) : (
-          visible.map((clinic) => {
-
+      <section className={card}>
+        <div className={`${tabList} mt-0`} role="tablist" aria-label="Show clinics">
+          {TABS.map((t) => {
+            const count = clinics.filter((c) => inTab(c, t)).length;
             return (
-              <div key={clinic.id} className="rounded-lg border border-paper-300 p-4">
-                <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-                    <div>
-                      <p className="font-sans text-sm font-semibold text-ink-900">{clinic.clin_name}</p>
-                      <p className="font-sans text-xs text-slate-600">{clinic.clin_address}</p>
-                      <p className="mt-1 font-sans text-xs text-slate-600">
+              <button
+                key={t}
+                role="tab"
+                aria-selected={activeTab === t}
+                onClick={() => setActiveTab(t)}
+                className={tab(activeTab === t)}
+              >
+                {TAB_LABELS[t]} <span className={tabCount(activeTab === t)}>{count}</span>
+              </button>
+            );
+          })}
+        </div>
+
+        <div className="relative mt-4">
+          <label htmlFor="clinicSearch" className="sr-only">Search clinics</label>
+          <input
+            id="clinicSearch"
+            type="search"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder="Search clinic name, address, or email…"
+            className={`${input} pr-12`}
+          />
+          {search && (
+            <button
+              type="button"
+              onClick={() => setSearch('')}
+              aria-label="Clear search"
+              className="absolute right-1.5 top-1/2 flex size-9 -translate-y-1/2 items-center justify-center rounded-full font-sans text-lg text-ink-2 hover:bg-surface-tint hover:text-ink"
+            >
+              ×
+            </button>
+          )}
+        </div>
+
+        <div className="mt-5">
+          {loading ? (
+            <SkeletonRows count={3} />
+          ) : visible.length === 0 ? (
+            <p className={empty}>
+              {searchTerm
+                ? `No clinics in "${TAB_LABELS[activeTab]}" match "${search.trim()}".`
+                : `No clinics in "${TAB_LABELS[activeTab]}".`}
+            </p>
+          ) : (
+            <ul key={activeTab} className="overflow-hidden rounded-3xl border border-hairline bg-white/70">
+              {visible.map((clinic, i) => (
+                <li
+                  key={clinic.id}
+                  style={{ '--i': i }}
+                  className={`aeye-rise border-t border-separator px-4 py-5 first:border-t-0 sm:px-5 ${rowBar(TAB_KIND[activeTab])} ${
+                    changed.has(clinic.id) ? 'aeye-flash' : ''
+                  }`}
+                >
+                  <div className="flex flex-col gap-4 md:flex-row md:items-start md:justify-between">
+                    <div className="min-w-0">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <p className={text.headline}>{clinic.clin_name}</p>
+                        <span className={badge(TAB_KIND[activeTab])}>{TAB_LABELS[activeTab]}</span>
+                      </div>
+                      <p className={`mt-1 ${text.sub}`}>{clinic.clin_address}</p>
+                      <p className={`break-words ${text.sub}`}>
                         {clinic.clin_contactNum} · {clinic.clin_contactEmail}
                       </p>
-                      <p className="mt-1 font-sans text-xs text-slate-600">
+                      <p className={text.sub}>
                         Years open:{' '}
                         {typeof clinic.clin_yearsOperating === 'number'
                           ? clinic.clin_yearsOperating
                           : 'Not provided'}
                       </p>
                       {activeTab === 'pending' && clinic.clin_about && (
-                        <p className="mt-1 max-w-prose whitespace-pre-line font-sans text-xs text-slate-600">
+                        <p className={`mt-1 max-w-prose whitespace-pre-line ${text.sub}`}>
                           About: {clinic.clin_about}
                         </p>
                       )}
                       {clinic.clin_status === 'approved' && (
-                        <p className="font-sans text-xs text-slate-600">
+                        <p className={text.sub}>
                           {clinic.clin_firstPaymentAt
                             ? `First payment: ${formatTimestamp(clinic.clin_firstPaymentAt)}`
                             : 'No payments yet'}
                         </p>
                       )}
-                      <p className="mt-1 font-sans text-xs text-slate-400">
+                      <p className={`mt-1 ${text.caption}`}>
                         Applied {formatTimestamp(clinic.clin_appliedDate)}
                         {activeTab === 'deleted' && clinic.clin_deletedAt
                           ? ` · Removed ${formatTimestamp(clinic.clin_deletedAt)}`
@@ -552,141 +610,140 @@ export default function EnrollmentRequests() {
                       </p>
                     </div>
 
-                  {activeTab === 'pending' && (
-                    <div className="flex flex-wrap gap-2">
-                      <button
-                        onClick={() => handleCreateLogin(clinic, { approve: true })}
-                        disabled={updatingId === clinic.id || accountBusyId === clinic.id || !hasRequiredDocs(clinic)}
-                        title={hasRequiredDocs(clinic) ? 'Approves the clinic and emails it a link to set a password' : 'Needs a Business Permit first'}
-                        className={btn.approve}
-                      >
-                        {accountBusyId === clinic.id ? 'Approving…' : 'Approve'}
-                      </button>
-                      <button
-                        onClick={() => handleDecision(clinic.id, 'rejected')}
-                        disabled={updatingId === clinic.id || accountBusyId === clinic.id}
-                        className={btn.danger}
-                      >
-                        Don't approve
-                      </button>
-                    </div>
-                  )}
-
-                  {isManageable && (
-                    <div className="flex flex-wrap gap-2">
-                      {activeTab === 'approved' ? (
+                    {activeTab === 'pending' && (
+                      <div className="flex flex-wrap gap-2">
                         <button
-                          onClick={() => handleDecision(clinic.id, 'deactivated')}
-                          disabled={updatingId === clinic.id}
-                          className={btn.danger}
+                          onClick={() => handleCreateLogin(clinic, { approve: true })}
+                          disabled={updatingId === clinic.id || accountBusyId === clinic.id || !hasRequiredDocs(clinic)}
+                          title={hasRequiredDocs(clinic) ? 'Approves the clinic and emails it a link to set a password' : 'Needs a Business Permit first'}
+                          className={`${btn.approve} ${btnSmall}`}
                         >
-                          Suspend
+                          {accountBusyId === clinic.id ? 'Approving…' : 'Approve clinic'}
                         </button>
-                      ) : (
                         <button
-                          onClick={() => handleDecision(clinic.id, 'approved')}
-                          disabled={updatingId === clinic.id}
-                          className={btn.approve}
+                          onClick={() => handleDecision(clinic.id, 'rejected')}
+                          disabled={updatingId === clinic.id || accountBusyId === clinic.id}
+                          className={`${btn.danger} ${btnSmall}`}
                         >
-                          Bring back
+                          Don't approve
                         </button>
-                      )}
-                    </div>
-                  )}
-                </div>
-
-                <ApplicationDocuments clinic={clinic} />
-
-                {isManageable && (
-                  <div className="mt-3 rounded-lg bg-paper-200 px-3 py-3">
-                    {clinicIdsWithLogin.has(clinic.id) ? (
-                      <div className="flex flex-wrap items-center justify-between gap-2">
-                        <p className="font-sans text-xs text-slate-600">
-                          Login email: <strong className="text-ink-900">{clinic.clin_contactEmail}</strong>
-                          {' · '}
-                          {clinic.clin_firstSignInAt
-                            ? `First logged in ${formatTimestamp(clinic.clin_firstSignInAt)}`
-                            : "Hasn't logged in yet"}
-                        </p>
-                        {activeTab === 'approved' && !clinic.clin_firstSignInAt && (
-                          <button
-                            onClick={() => handleResendLoginEmail(clinic)}
-                            disabled={accountBusyId === clinic.id}
-                            className={btn.secondary}
-                          >
-                            {accountBusyId === clinic.id ? 'Sending…' : 'Send login email again'}
-                          </button>
-                        )}
                       </div>
-                    ) : (
-                      <div className="flex flex-wrap items-center justify-between gap-2">
-                        <p className="font-sans text-xs text-slate-600">
-                          No login yet. This emails a link to <strong className="text-ink-900">{clinic.clin_contactEmail || 'the clinic email'}</strong> so the clinic can set its own password.
-                        </p>
-                        {activeTab === 'approved' && (
+                    )}
+
+                    {isManageable && (
+                      <div className="flex flex-wrap gap-2">
+                        {activeTab === 'approved' ? (
                           <button
-                            onClick={() => handleCreateLogin(clinic, { approve: false })}
-                            disabled={accountBusyId === clinic.id}
-                            className={btn.primary}
+                            onClick={() => handleDecision(clinic.id, 'deactivated')}
+                            disabled={updatingId === clinic.id}
+                            className={`${btn.danger} ${btnSmall}`}
                           >
-                            {accountBusyId === clinic.id ? 'Making…' : 'Make login and send email'}
+                            Suspend
+                          </button>
+                        ) : (
+                          <button
+                            onClick={() => handleDecision(clinic.id, 'approved')}
+                            disabled={updatingId === clinic.id}
+                            className={`${btn.approve} ${btnSmall}`}
+                          >
+                            Bring back
                           </button>
                         )}
                       </div>
                     )}
                   </div>
-                )}
 
-                {accountMessages[clinic.id] && (
-                  <p
-                    role={accountMessages[clinic.id].type === 'error' ? 'alert' : 'status'}
-                    className={`mt-2 font-sans text-xs ${
-                      accountMessages[clinic.id].type === 'error' ? 'text-rust-600' : 'text-sage-600'
-                    }`}
-                  >
-                    {accountMessages[clinic.id].text}
-                  </p>
-                )}
+                  <ApplicationDocuments clinic={clinic} />
 
-                {(activeTab === 'deactivated' || activeTab === 'rejected') && (
-                  <div className="mt-4 flex items-center justify-between border-t border-paper-300/60 pt-3">
-                    <span className="font-sans text-xs text-slate-400">Move to Removed (you can bring it back)</span>
-                    <button
-                      onClick={() => handleSoftDelete(clinic)}
-                      disabled={updatingId === clinic.id}
-                      className={btn.dangerQuiet}
+                  {isManageable && (
+                    <div className="mt-4 rounded-2xl border border-hairline bg-surface-tint/50 px-4 py-3">
+                      {clinicIdsWithLogin.has(clinic.id) ? (
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <p className={`break-words ${text.sub}`}>
+                            Login email: <strong className="font-semibold text-ink">{clinic.clin_contactEmail}</strong>
+                            {' · '}
+                            {clinic.clin_firstSignInAt
+                              ? `First logged in ${formatTimestamp(clinic.clin_firstSignInAt)}`
+                              : "Hasn't logged in yet"}
+                          </p>
+                          {activeTab === 'approved' && !clinic.clin_firstSignInAt && (
+                            <button
+                              onClick={() => handleResendLoginEmail(clinic)}
+                              disabled={accountBusyId === clinic.id}
+                              className={`${btn.secondary} ${btnSmall}`}
+                            >
+                              {accountBusyId === clinic.id ? 'Sending…' : 'Send login email again'}
+                            </button>
+                          )}
+                        </div>
+                      ) : (
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <p className={`break-words ${text.sub}`}>
+                            No login yet. This emails a link to <strong className="font-semibold text-ink">{clinic.clin_contactEmail || 'the clinic email'}</strong> so the clinic can set its own password.
+                          </p>
+                          {activeTab === 'approved' && (
+                            <button
+                              onClick={() => handleCreateLogin(clinic, { approve: false })}
+                              disabled={accountBusyId === clinic.id}
+                              className={`${btn.primary} ${btnSmall}`}
+                            >
+                              {accountBusyId === clinic.id ? 'Making…' : 'Make login and send email'}
+                            </button>
+                          )}
+                        </div>
+                      )}
+                    </div>
+                  )}
+
+                  {accountMessages[clinic.id] && (
+                    <p
+                      role={accountMessages[clinic.id].type === 'error' ? 'alert' : 'status'}
+                      className={`mt-3 ${accountMessages[clinic.id].type === 'error' ? banner.error : banner.success}`}
                     >
-                      Remove
-                    </button>
-                  </div>
-                )}
+                      {accountMessages[clinic.id].text}
+                    </p>
+                  )}
 
-                {activeTab === 'deleted' && (
-                  <div className="mt-4 flex items-center justify-between border-t border-paper-300/60 pt-3">
-                    <span className="font-sans text-xs text-slate-400">Bringing it back moves it to Suspended</span>
-                    <div className="flex flex-wrap gap-2">
+                  {(activeTab === 'deactivated' || activeTab === 'rejected') && (
+                    <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-separator pt-3">
+                      <span className={text.caption}>Move to Removed (you can bring it back)</span>
                       <button
-                        onClick={() => handleRestore(clinic)}
+                        onClick={() => handleSoftDelete(clinic)}
                         disabled={updatingId === clinic.id}
-                        className={btn.approve}
+                        className={`${btn.dangerQuiet} ${btnSmall}`}
                       >
-                        Bring back
-                      </button>
-                      <button
-                        onClick={() => handleDeleteClinic(clinic)}
-                        disabled={updatingId === clinic.id}
-                        className={btn.dangerQuiet}
-                      >
-                        Delete for good
+                        Remove
                       </button>
                     </div>
-                  </div>
-                )}
-              </div>
-            );
-          })
-        )}
-      </div>
-    </section>
+                  )}
+
+                  {activeTab === 'deleted' && (
+                    <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-separator pt-3">
+                      <span className={text.caption}>Bringing it back moves it to Suspended</span>
+                      <div className="flex flex-wrap gap-2">
+                        <button
+                          onClick={() => handleRestore(clinic)}
+                          disabled={updatingId === clinic.id}
+                          className={`${btn.approve} ${btnSmall}`}
+                        >
+                          Bring back
+                        </button>
+                        <button
+                          onClick={() => handleDeleteClinic(clinic)}
+                          disabled={updatingId === clinic.id}
+                          className={`${btn.dangerQuiet} ${btnSmall}`}
+                        >
+                          Delete for good
+                        </button>
+                      </div>
+                    </div>
+                  )}
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+      </section>
+    </div>
   );
 }

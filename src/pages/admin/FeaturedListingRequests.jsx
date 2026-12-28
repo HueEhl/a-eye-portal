@@ -1,7 +1,11 @@
 import { useEffect, useState } from 'react';
 import { collection, query, where, onSnapshot, doc, updateDoc, writeBatch, serverTimestamp } from 'firebase/firestore';
 import { db } from '../../firebase';
-import { btn, card } from '../../components/ui';
+import { badge, banner, btn, btnSmall, card, empty, rowBar, tab, tabCount, tabList, text } from '../../components/ui';
+import PageTitle from '../../components/PageTitle';
+import Burst from '../../components/Burst';
+import { SkeletonRows } from '../../components/Skeleton';
+import { useToast } from '../../components/toastContext';
 
 const FEATURED_LISTING_FEE = 300;
 
@@ -12,6 +16,10 @@ export default function FeaturedListingRequests() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [updatingId, setUpdatingId] = useState(null);
+  const [view, setView] = useState('check'); // 'check' = payments to check, 'active' = featured now
+  const [liveOk, setLiveOk] = useState(true);
+  const [burst, setBurst] = useState(0);
+  const showToast = useToast();
 
   useEffect(() => {
     // "approved" is included for clinics that paid under the old two-step flow
@@ -24,6 +32,7 @@ export default function FeaturedListingRequests() {
       (err) => {
         console.error(err);
         setError('We couldn’t load the clinics waiting to be checked. Please refresh the page.');
+        setLiveOk(false);
       }
     );
 
@@ -38,6 +47,7 @@ export default function FeaturedListingRequests() {
       (err) => {
         console.error(err);
         setError('We couldn’t load the featured clinics. Please refresh the page.');
+        setLiveOk(false);
         setLoading(false);
       }
     );
@@ -88,6 +98,8 @@ export default function FeaturedListingRequests() {
         clin_featuredFeeStatus: 'paid',
       });
       await batch.commit();
+      setBurst((n) => n + 1);
+      showToast(`${clinic.clin_name} is featured now`);
     } catch (err) {
       console.error(err);
       setError('We couldn’t mark that payment as paid. Please try again.');
@@ -154,109 +166,100 @@ export default function FeaturedListingRequests() {
     .map((clinic) => ({ clinic, session: featuredSessions.find((s) => s.clin_id === clinic.id) }))
     .filter(({ clinic, session }) => session || clinic.clin_featuredStatus === 'awaiting_verification');
 
+  const rows = view === 'check' ? awaitingRows : active.map((clinic) => ({ clinic, session: null }));
+
   return (
-    <section className={card}>
-      <h3 className="font-display text-lg text-ink-900">Featured clinics</h3>
-      <p className="mt-1 font-sans text-sm text-slate-600">
-        Clinics pay ₱{FEATURED_LISTING_FEE} by card to be featured. Check each payment, then mark it as paid so the clinic is featured.
-      </p>
+    <div>
+      <PageTitle
+        title="Featured clinics"
+        description={`Clinics pay ₱${FEATURED_LISTING_FEE} by card to be featured. Check each payment, then mark it as paid so the clinic is featured.`}
+        live={loading ? undefined : liveOk}
+      />
 
       {error && (
-        <p role="alert" className="mt-4 font-sans text-sm text-rust-600">
+        <p role="alert" className={`mb-4 ${banner.error}`}>
           {error}
         </p>
       )}
 
-      {loading ? (
-        <p className="mt-4 font-sans text-sm text-slate-600">Loading…</p>
-      ) : (
-        <>
-          <div className="mt-5">
-            <p className="font-sans text-xs font-semibold uppercase tracking-wide text-slate-600">
-              Payments to check
-            </p>
-            <div className="mt-2 space-y-2">
-              {awaitingRows.length === 0 ? (
-                <p className="font-sans text-sm text-slate-600">No payments to check.</p>
-              ) : (
-                awaitingRows.map(({ clinic: c, session }) => (
-                  <div
-                    key={c.id}
-                    className="flex flex-col gap-2 rounded-lg border border-paper-300 p-4 sm:flex-row sm:items-center sm:justify-between"
-                  >
-                    <div>
-                      <p className="font-sans text-sm font-semibold text-ink-900">{c.clin_name}</p>
-                      <p className="font-sans text-xs text-slate-600">
+      <section className={`relative ${card}`}>
+        <Burst trigger={burst} />
+        <div className={`${tabList} mt-0`} role="tablist" aria-label="Show featured clinics">
+          {[
+            { value: 'check', label: 'Payments to check', count: awaitingRows.length },
+            { value: 'active', label: 'Featured now', count: active.length },
+          ].map((t) => (
+            <button
+              key={t.value}
+              role="tab"
+              aria-selected={view === t.value}
+              onClick={() => setView(t.value)}
+              className={tab(view === t.value)}
+            >
+              {t.label} <span className={tabCount(view === t.value)}>{t.count}</span>
+            </button>
+          ))}
+        </div>
+
+        <div className="mt-5">
+          {loading ? (
+            <SkeletonRows count={2} />
+          ) : rows.length === 0 ? (
+            <p className={empty}>{view === 'check' ? 'No payments to check right now.' : 'No featured clinics yet.'}</p>
+          ) : (
+            <ul key={view} className="overflow-hidden rounded-3xl border border-hairline bg-white/70">
+              {rows.map(({ clinic: c, session }, i) => (
+                <li
+                  key={c.id}
+                  style={{ '--i': i }}
+                  className={`aeye-rise flex min-h-14 flex-col gap-3 border-t border-separator px-4 py-4 first:border-t-0 sm:px-5 md:flex-row md:items-center md:justify-between ${rowBar(
+                    view === 'check' ? 'sunshine' : 'mint'
+                  )}`}
+                >
+                  <div className="min-w-0">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <p className={text.headline}>{c.clin_name}</p>
+                      {view === 'check' ? (
+                        <span className={badge('sunshine')}>Waiting</span>
+                      ) : (
+                        <span className={badge('mint')}>Featured, fee paid</span>
+                      )}
+                    </div>
+                    {view === 'check' && (
+                      <p className={`mt-1 ${text.sub}`}>
                         {session
                           ? `Paid ₱${session.amount ?? FEATURED_LISTING_FEE} by card. Check the receipt, then mark as paid.`
                           : 'We couldn’t find a payment. Set it back so the clinic can pay again.'}
                       </p>
-                    </div>
-                    <div className="flex flex-wrap items-center gap-3">
-                      {session?.receipt_url && (
-                        <a
-                          href={session.receipt_url}
-                          target="_blank"
-                          rel="noreferrer"
-                          className="font-sans text-xs font-medium text-ink-900 underline"
-                        >
-                          View receipt
-                        </a>
-                      )}
-                      {session && (
-                        <button
-                          onClick={() => handleVerify(c, session)}
-                          disabled={updatingId === c.id}
-                          className={btn.approve}
-                        >
-                          Mark as paid
-                        </button>
-                      )}
-                      <button
-                        onClick={() => handleReject(c, session)}
-                        disabled={updatingId === c.id}
-                        className={btn.danger}
-                      >
+                    )}
+                  </div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    {session?.receipt_url && (
+                      <a href={session.receipt_url} target="_blank" rel="noreferrer" className={`${btn.secondary} ${btnSmall}`}>
+                        See receipt
+                      </a>
+                    )}
+                    {view === 'check' && session && (
+                      <button onClick={() => handleVerify(c, session)} disabled={updatingId === c.id} className={`${btn.approve} ${btnSmall}`}>
+                        Mark as paid
+                      </button>
+                    )}
+                    {view === 'check' ? (
+                      <button onClick={() => handleReject(c, session)} disabled={updatingId === c.id} className={`${btn.danger} ${btnSmall}`}>
                         {session ? 'Don’t accept' : 'Set back'}
                       </button>
-                    </div>
-                  </div>
-                ))
-              )}
-            </div>
-          </div>
-
-          <div className="mt-6">
-            <p className="font-sans text-xs font-semibold uppercase tracking-wide text-slate-600">
-              Featured now
-            </p>
-            <div className="mt-2 space-y-2">
-              {active.length === 0 ? (
-                <p className="font-sans text-sm text-slate-600">No featured clinics yet.</p>
-              ) : (
-                active.map((c) => (
-                  <div
-                    key={c.id}
-                    className="flex flex-col gap-2 rounded-lg border border-paper-300 p-4 sm:flex-row sm:items-center sm:justify-between"
-                  >
-                    <p className="font-sans text-sm font-semibold text-ink-900">{c.clin_name}</p>
-                    <div className="flex flex-wrap items-center gap-3">
-                      <span className="font-sans text-xs font-semibold text-sage-600">Fee paid</span>
-                      <button
-                        onClick={() => handleCancelListing(c)}
-                        disabled={updatingId === c.id}
-                        className={btn.danger}
-                      >
+                    ) : (
+                      <button onClick={() => handleCancelListing(c)} disabled={updatingId === c.id} className={`${btn.danger} ${btnSmall}`}>
                         Stop featuring
                       </button>
-                    </div>
+                    )}
                   </div>
-                ))
-              )}
-            </div>
-          </div>
-        </>
-      )}
-    </section>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+      </section>
+    </div>
   );
 }
