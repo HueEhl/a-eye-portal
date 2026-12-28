@@ -218,6 +218,24 @@ input[type='radio'] {
   to { opacity: 0; transform: translate(var(--x), var(--y)) scale(0.4); }
 }
 
+/* Chart bars grow from 0 on first view: aeye-grow-y for columns, aeye-grow-x for horizontal bars */
+.aeye-grow-y {
+  transform-origin: bottom;
+  animation: aeye-grow-y 600ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+.aeye-grow-x {
+  transform-origin: left;
+  animation: aeye-grow-x 600ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+@keyframes aeye-grow-y {
+  from { transform: scaleY(0); }
+  to { transform: none; }
+}
+@keyframes aeye-grow-x {
+  from { transform: scaleX(0); }
+  to { transform: none; }
+}
+
 /* Ambient loops pause while the browser tab is hidden (set by main.jsx) */
 html.aeye-paused *,
 html.aeye-paused *::before,

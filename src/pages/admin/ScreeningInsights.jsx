@@ -3,18 +3,20 @@ import { collection, getDocs } from 'firebase/firestore';
 import { db } from '../../firebase';
 import { downloadCsv } from '../../utils/csv';
 import { last12Months, monthKey } from '../../utils/months';
-import { btn } from '../../components/ui';
+import { banner, btn, btnSmall, card, table, text } from '../../components/ui';
+import { SkeletonRows } from '../../components/Skeleton';
 
 // Field names are tried in order. If your screenings use different names, add them here.
 const DATE_FIELDS = ['scr_dateCreated', 'scr_date', 'scr_createdAt', 'createdAt', 'timestamp'];
 const CONDITION_FIELDS = ['scr_condition', 'scr_result', 'condition'];
 
 const CONDITIONS = [
-  { key: 'cataract', label: 'Cataract (cloudy lens)', bar: 'bg-amber-500' },
-  { key: 'conjunctivitis', label: 'Conjunctivitis (sore eyes)', bar: 'bg-ink-500' },
-  { key: 'scleral_icterus', label: 'Scleral icterus (yellow eyes)', bar: 'bg-rust-500' },
-  { key: 'healthy', label: 'Healthy', bar: 'bg-sage-500' },
-  { key: 'other', label: 'Other or unclear', bar: 'bg-slate-400' },
+  // Same condition colors as the app: cataract sky, conjunctivitis lilac, icterus sunshine, healthy mint
+  { key: 'cataract', label: 'Cataract (cloudy lens)', bar: 'bg-sky' },
+  { key: 'conjunctivitis', label: 'Conjunctivitis (sore eyes)', bar: 'bg-lilac' },
+  { key: 'scleral_icterus', label: 'Scleral icterus (yellow eyes)', bar: 'bg-sunshine' },
+  { key: 'healthy', label: 'Healthy', bar: 'bg-mint' },
+  { key: 'other', label: 'Other or unclear', bar: 'bg-ink-3' },
 ];
 
 function pick(data, fields) {
@@ -116,62 +118,52 @@ export default function ScreeningInsights({ onClose }) {
   }
 
   return (
-    <div className="mt-5 rounded-lg border border-paper-300 p-4">
+    <section className={`mt-6 ${card}`}>
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <p className="font-display text-base text-ink-900">Eye check results in the last 12 months</p>
-          <p className="font-sans text-xs text-slate-600">
+          <h3 className={text.sectionTitle}>Eye check results in the last 12 months</h3>
+          <p className={`mt-1 ${text.sub}`}>
             Totals only. No names, personal details, or eye photos are shown.
           </p>
         </div>
         <div className="flex gap-2">
-          <button
-            onClick={handleDownload}
-            disabled={!rows}
-            className={btn.primary}
-          >
+          <button onClick={handleDownload} disabled={!rows} className={`${btn.secondary} ${btnSmall}`}>
             Download CSV
           </button>
-          <button
-            onClick={onClose}
-            className={btn.secondary}
-          >
+          <button onClick={onClose} className={`${btn.plain} ${btnSmall}`}>
             Close
           </button>
         </div>
       </div>
 
-      {error && <p role="alert" className="mt-3 font-sans text-sm text-rust-600">{error}</p>}
-      {!rows && !error && <p className="mt-3 font-sans text-sm text-slate-600">Loading…</p>}
+      {error && <p role="alert" className={`mt-4 ${banner.error}`}>{error}</p>}
+      {!rows && !error && <div className="mt-4"><SkeletonRows count={2} /></div>}
 
       {rows && (
         <>
           {notes.noDate > 0 && (
-            <p className="mt-3 rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-2 font-sans text-xs text-amber-600">
-              {notes.noDate} of {notes.total} screenings have no date the portal could read, so they are not
-              included. If this is every screening, the date field has a different name than the portal expects.
+            <p className={`mt-4 ${banner.attention}`}>
+              {notes.noDate} of {notes.total} eye checks have no date the portal could read, so they are not
+              included. If this is every eye check, the date field has a different name than the portal expects.
             </p>
           )}
 
-          <div className="mt-4 grid gap-6 lg:grid-cols-2">
+          <div className="mt-5 grid gap-8 lg:grid-cols-2">
             <div>
-              <p className="font-sans text-xs font-semibold uppercase tracking-wide text-slate-600">
-                Summary ({totals.total} screening{totals.total === 1 ? '' : 's'})
+              <p className={text.headline}>
+                Summary <span className="font-normal text-ink-2">({totals.total} eye check{totals.total === 1 ? '' : 's'})</span>
               </p>
-              <div className="mt-3 space-y-3">
+              <div className="mt-4 space-y-4">
                 {CONDITIONS.map((c) => (
                   <div key={c.key}>
-                    <div className="flex justify-between font-sans text-xs text-ink-900">
+                    <div className="flex justify-between gap-3 font-sans text-sm text-ink">
                       <span>{c.label}</span>
-                      <span>
+                      <span className="tabular-nums font-semibold">
                         {totals[c.key]} · {pct(totals[c.key])}%
                       </span>
                     </div>
-                    <div className="mt-1 h-2.5 rounded-full bg-paper-200">
-                      <div
-                        className={`h-2.5 rounded-full ${c.bar}`}
-                        style={{ width: `${pct(totals[c.key])}%` }}
-                      />
+                    <div className="mt-1.5 h-3 overflow-hidden rounded-full bg-surface-tint">
+                      <div className={`aeye-grow-x h-3 rounded-full ${c.bar}`} style={{ width: `${pct(totals[c.key])}%` }} />
                     </div>
                   </div>
                 ))}
@@ -179,39 +171,33 @@ export default function ScreeningInsights({ onClose }) {
             </div>
 
             <div>
-              <p className="font-sans text-xs font-semibold uppercase tracking-wide text-slate-600">
-                Eye checks each month
-              </p>
-              <div className="mt-3 flex h-40 items-end gap-1.5">
+              <p className={text.headline}>Eye checks each month</p>
+              <div className="mt-4 flex h-48 items-end gap-1.5" role="img" aria-label="Eye checks each month. The numbers are in the table below.">
                 {months.map((m) => {
                   const mm = monthly[m.key];
                   return (
                     <div key={m.key} className="flex h-full flex-1 flex-col items-center justify-end">
-                      <span className="font-sans text-[10px] text-slate-600">{mm.total || ''}</span>
+                      <span className="font-sans text-xs tabular-nums text-ink-2">{mm.total || ''}</span>
                       <div
-                        className="flex w-full flex-col-reverse overflow-hidden rounded-t"
+                        className="aeye-grow-y flex w-full flex-col-reverse overflow-hidden rounded-t-lg"
                         style={{ height: `${(mm.total / maxMonth) * 100}%` }}
                         title={`${m.label}: ${mm.total}`}
                       >
                         {CONDITIONS.map((c) =>
                           mm[c.key] ? (
-                            <div
-                              key={c.key}
-                              className={c.bar}
-                              style={{ height: `${(mm[c.key] / mm.total) * 100}%` }}
-                            />
+                            <div key={c.key} className={c.bar} style={{ height: `${(mm[c.key] / mm.total) * 100}%` }} />
                           ) : null
                         )}
                       </div>
-                      <span className="mt-1 font-sans text-[10px] text-slate-400">{m.short}</span>
+                      <span className="mt-1 font-sans text-xs text-ink-2">{m.short}</span>
                     </div>
                   );
                 })}
               </div>
-              <div className="mt-3 flex flex-wrap gap-x-3 gap-y-1">
+              <div className="mt-4 flex flex-wrap gap-x-4 gap-y-1.5">
                 {CONDITIONS.map((c) => (
-                  <span key={c.key} className="flex items-center gap-1 font-sans text-[10px] text-slate-600">
-                    <span className={`inline-block h-2 w-2 rounded-sm ${c.bar}`} />
+                  <span key={c.key} className="flex items-center gap-1.5 font-sans text-sm text-ink">
+                    <span aria-hidden="true" className={`inline-block size-2.5 rounded-full ${c.bar}`} />
                     {c.label}
                   </span>
                 ))}
@@ -219,25 +205,25 @@ export default function ScreeningInsights({ onClose }) {
             </div>
           </div>
 
-          <div className="mt-5 overflow-x-auto">
-            <table className="w-full min-w-[32rem] text-left font-sans text-xs text-ink-900">
-              <thead>
-                <tr className="border-b border-paper-300 text-slate-600">
-                  <th className="py-2 pr-3 font-semibold">Month</th>
+          <div className={`mt-6 ${table.wrap}`}>
+            <table className={`${table.table} min-w-[40rem]`}>
+              <thead className={table.head}>
+                <tr>
+                  <th className={table.th}>Month</th>
                   {CONDITIONS.map((c) => (
-                    <th key={c.key} className="py-2 pr-3 font-semibold">{c.label}</th>
+                    <th key={c.key} className={table.th}>{c.label}</th>
                   ))}
-                  <th className="py-2 font-semibold">Total</th>
+                  <th className={table.th}>Total</th>
                 </tr>
               </thead>
               <tbody>
                 {months.map((m) => (
-                  <tr key={m.key} className="border-b border-paper-200">
-                    <td className="py-1.5 pr-3">{m.label}</td>
+                  <tr key={m.key} className={table.row}>
+                    <td className={table.td}>{m.label}</td>
                     {CONDITIONS.map((c) => (
-                      <td key={c.key} className="py-1.5 pr-3">{monthly[m.key][c.key]}</td>
+                      <td key={c.key} className={`${table.td} tabular-nums`}>{monthly[m.key][c.key]}</td>
                     ))}
-                    <td className="py-1.5 font-semibold">{monthly[m.key].total}</td>
+                    <td className={`${table.td} font-semibold tabular-nums`}>{monthly[m.key].total}</td>
                   </tr>
                 ))}
               </tbody>
@@ -245,12 +231,12 @@ export default function ScreeningInsights({ onClose }) {
           </div>
 
           {notes.outside > 0 && (
-            <p className="mt-3 font-sans text-xs text-slate-400">
-              {notes.outside} older screening{notes.outside === 1 ? '' : 's'} fall outside the last 12 months and are not shown.
+            <p className={`mt-3 ${text.caption}`}>
+              {notes.outside} older eye check{notes.outside === 1 ? '' : 's'} fall outside the last 12 months and are not shown.
             </p>
           )}
         </>
       )}
-    </div>
+    </section>
   );
 }
