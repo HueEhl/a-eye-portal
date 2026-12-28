@@ -88,9 +88,10 @@ body {
 body::before {
   content: '';
   position: fixed;
-  inset: 0;
+  inset: -40px;
   z-index: -1;
   pointer-events: none;
+  animation: aeye-drift 40s ease-in-out infinite alternate;
   background:
     radial-gradient(circle 300px at calc(100% + 40px) -30px, rgb(242 193 78 / 0.18) 99%, transparent 100%),
     radial-gradient(circle 260px at -20px 60px, rgb(58 155 176 / 0.15) 99%, transparent 100%),
@@ -99,13 +100,15 @@ body::before {
 }
 
 /* Hero panel (DESIGN.md section 1): deep green gradient with translucent sunshine, sky and lilac circles.
-   Used through ui.hero. The circles get their slow drift in the motion step. */
+   Used through ui.hero. The gradient and circles shift slowly (section 5). */
 .aeye-hero {
   background:
     radial-gradient(circle 140px at calc(100% - 10px) -20px, rgb(242 193 78 / 0.25) 99%, transparent 100%),
     radial-gradient(circle 110px at -30px calc(100% + 20px), rgb(58 155 176 / 0.2) 99%, transparent 100%),
     radial-gradient(circle 70px at 70% 110%, rgb(139 127 209 / 0.15) 99%, transparent 100%),
     linear-gradient(135deg, var(--color-primary-dark), var(--color-primary));
+  background-size: 140% 140%;
+  animation: aeye-hero-shift 18s ease-in-out infinite alternate;
 }
 
 /* Checkboxes and radio buttons in the brand green */
@@ -128,13 +131,104 @@ input[type='radio'] {
   to { transform: scale(2.6); opacity: 0; }
 }
 
+/* ---------- Motion kit (DESIGN.md section 5) ---------- */
+
+/* Ambient: the background layer drifts a few dozen pixels over 40s; hero panels shift over 18s */
+@keyframes aeye-drift {
+  from { transform: translate(-18px, -12px); }
+  to { transform: translate(18px, 12px); }
+}
+@keyframes aeye-hero-shift {
+  from { background-position: 0% 0%; }
+  to { background-position: 100% 100%; }
+}
+
+/* Rows and cards fade and slide up one after another. Set style={{ '--i': index }}; only the first 12 wait. */
+.aeye-rise {
+  animation: aeye-rise 240ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  animation-delay: calc(min(var(--i, 0), 12) * 30ms);
+}
+@keyframes aeye-rise {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: none; }
+}
+
+/* A row that just appeared or changed from a live update: brief mint flash */
+.aeye-flash {
+  animation: aeye-flash 1.2s ease-out;
+}
+@keyframes aeye-flash {
+  from { background-color: var(--color-mint-tint); }
+  to { background-color: transparent; }
+}
+
+/* Dialogs pop in from 94% */
+.aeye-pop {
+  animation: aeye-pop 200ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+@keyframes aeye-pop {
+  from { opacity: 0; transform: scale(0.94); }
+  to { opacity: 1; transform: none; }
+}
+
+/* A count badge whose number changed */
+.aeye-badge-pop {
+  animation: aeye-badge-pop 240ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+@keyframes aeye-badge-pop {
+  from { transform: scale(0.85); }
+  to { transform: none; }
+}
+
+/* Toast: slides up into view */
+.aeye-toast {
+  animation: aeye-toast-in 240ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+@keyframes aeye-toast-in {
+  from { opacity: 0; transform: translateY(16px); }
+  to { opacity: 1; transform: none; }
+}
+
+/* Loading placeholders: soft green bars with a slow shimmer */
+.aeye-skeleton {
+  background: linear-gradient(90deg, var(--color-surface-tint) 25%, var(--color-bg-center) 50%, var(--color-surface-tint) 75%);
+  background-size: 200% 100%;
+  animation: aeye-shimmer 1.6s ease-in-out infinite;
+}
+@keyframes aeye-shimmer {
+  from { background-position: 100% 0; }
+  to { background-position: -100% 0; }
+}
+
+/* Small burst of dots for big moments. Each dot gets --x and --y (where it flies to). */
+.aeye-burst-dot {
+  animation: aeye-burst 600ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+@keyframes aeye-burst {
+  from { opacity: 1; transform: translate(0, 0) scale(1); }
+  to { opacity: 0; transform: translate(var(--x), var(--y)) scale(0.4); }
+}
+
+/* Ambient loops pause while the browser tab is hidden (set by main.jsx) */
+html.aeye-paused *,
+html.aeye-paused *::before,
+html.aeye-paused *::after {
+  animation-play-state: paused !important;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
   }
-  .aeye-live::after {
+  .aeye-live::after,
+  .aeye-burst-dot {
     display: none;
+  }
+  body::before,
+  .aeye-hero,
+  .aeye-skeleton {
+    animation: none !important;
   }
 }
