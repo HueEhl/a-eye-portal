@@ -114,10 +114,27 @@ input[type='radio'] {
   accent-color: var(--color-primary);
 }
 
+/* Live dot (PageTitle): a soft mint ring that pulses every 2.4s */
+.aeye-live::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 9999px;
+  background: var(--color-mint);
+  animation: aeye-live-ring 2.4s ease-out infinite;
+}
+@keyframes aeye-live-ring {
+  from { transform: scale(1); opacity: 0.6; }
+  to { transform: scale(2.6); opacity: 0; }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
+  }
+  .aeye-live::after {
+    display: none;
   }
 }

@@ -1,12 +1,12 @@
 import DashboardLayout from '../../components/DashboardLayout';
 
 const NAV_ITEMS = [
-  { to: '/admin/enrollment', label: 'Clinic Applications' },
-  { to: '/admin/conditions', label: 'Eye Condition Info' },
-  { to: '/admin/reports', label: 'Fees and Reports' },
-  { to: '/admin/featured', label: 'Featured Clinics' },
+  { to: '/admin/enrollment', label: 'Clinic applications' },
+  { to: '/admin/conditions', label: 'Eye condition info' },
+  { to: '/admin/reports', label: 'Fees and reports' },
+  { to: '/admin/featured', label: 'Featured clinics' },
 ];
 
 export default function AdminDashboard() {
-  return <DashboardLayout portalLabel="Admin Portal" navItems={NAV_ITEMS} />;
+  return <DashboardLayout portalLabel="Admin portal" navItems={NAV_ITEMS} />;
 }

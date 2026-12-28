@@ -8,20 +8,20 @@ import { getMissingProfileItems } from '../../utils/clinicProfile';
 import { computeOwed, isFeaturedPayment } from '../../utils/billing';
 import DashboardLayout from '../../components/DashboardLayout';
 import ForcedPasswordChange from './ForcedPasswordChange';
-import { btn } from '../../components/ui';
+import { btn, pageBanner } from '../../components/ui';
 
 const PROFILE_PATH = '/clinic/profile';
 const BILLING_PATH = '/clinic/billing';
 
 const NAV_ITEMS = [
-  { to: '/clinic/profile', label: 'Clinic Profile' },
-  { to: '/clinic/availability', label: 'Open Dates' },
+  { to: '/clinic/profile', label: 'Clinic profile' },
+  { to: '/clinic/availability', label: 'Open dates' },
   { to: '/clinic/appointments', label: 'Appointments' },
-    { to: '/clinic/featured', label: 'Get Featured' },
+  { to: '/clinic/featured', label: 'Get featured' },
   { to: '/clinic/billing', label: 'Payments' },
-  { to: '/clinic/feedback', label: 'Send Feedback' },
-  { to: '/clinic/settings', label: 'My Account' },
-   { to: '/clinic/terms', label: 'Terms & Conditions' },
+  { to: '/clinic/feedback', label: 'Send feedback' },
+  { to: '/clinic/settings', label: 'My account' },
+  { to: '/clinic/terms', label: 'Terms and conditions' },
 ];
 
 export default function ClinicDashboard() {
@@ -140,10 +140,7 @@ export default function ClinicDashboard() {
     profileIncomplete || showReminder ? (
       <>
         {profileIncomplete && (
-          <div
-            role="status"
-            className="mb-6 rounded-lg border border-amber-500/30 bg-amber-500/10 px-4 py-3 font-sans text-sm text-amber-600"
-          >
+          <div role="status" className={pageBanner.attention}>
             <p className="font-semibold">Complete your profile to continue</p>
             <p className="mt-1">Still needed: {missingProfile.join(', ')}. Then click Save changes.</p>
           </div>
@@ -151,7 +148,7 @@ export default function ClinicDashboard() {
         {showReminder && (
           <div
             role="status"
-            className="mb-6 flex flex-col gap-2 rounded-lg border border-rust-500/30 bg-rust-500/10 px-4 py-3 font-sans text-sm text-rust-600 sm:flex-row sm:items-center sm:justify-between"
+            className={`${pageBanner.reminder} flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between`}
           >
             <div>
               <p className="font-semibold">Reminder: you have ₱{owed} in A-Eye fees to pay</p>
@@ -170,5 +167,5 @@ export default function ClinicDashboard() {
       </>
     ) : null;
 
-  return <DashboardLayout portalLabel="Clinic Portal" navItems={navItems} banner={banner} />;
+  return <DashboardLayout portalLabel="Clinic portal" navItems={navItems} banner={banner} />;
 }

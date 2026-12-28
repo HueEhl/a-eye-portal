@@ -124,6 +124,12 @@ export const banner = {
   info: 'rounded-2xl border border-sky/40 bg-sky-tint px-4 py-3 font-sans text-[0.9375rem] text-sky-text',
 };
 
+// Full-width banners above a page (profile incomplete, payment reminder)
+export const pageBanner = {
+  attention: 'mb-6 rounded-3xl border border-sunshine/40 bg-sunshine-tint px-5 py-4 font-sans text-[0.9375rem] text-sunshine-text',
+  reminder: 'mb-6 rounded-3xl border border-semi/40 bg-semi-tint px-5 py-4 font-sans text-[0.9375rem] text-semi-text',
+};
+
 // Empty state: mint tile with one friendly sentence. No icon.
 export const empty =
   'rounded-3xl border border-mint/40 bg-mint-tint px-6 py-8 text-center font-sans text-base text-mint-text';
