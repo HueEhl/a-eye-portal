@@ -434,7 +434,7 @@ export default function AppointmentsList() {
                           {cacheEntry.screening.scr_urgencyLevel && (
                             <span
                               title={`How soon to visit: ${urgencyLabel(cacheEntry.screening.scr_urgencyLevel)}`}
-                              className={`whitespace-nowrap rounded-full border px-2.5 py-0.5 font-sans text-xs font-semibold ${urgencyBadgeClass(cacheEntry.screening.scr_urgencyLevel)}`}
+                              className={urgencyBadgeClass(cacheEntry.screening.scr_urgencyLevel)}
                             >
                               {urgencyLabel(cacheEntry.screening.scr_urgencyLevel)}
                             </span>

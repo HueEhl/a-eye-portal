@@ -1,3 +1,5 @@
+import { badge } from '../components/ui';
+
 // Friendlier urgency wording, matching the A-Eye mobile app.
 // Display only: Firestore keeps the raw values (Urgent, Semi-Urgent, Routine),
 // and any logic should keep comparing against those raw values.
@@ -13,12 +15,12 @@ export function urgencyLabel(level) {
 }
 
 // Badge colors, chosen from the raw value: Urgent red, Semi-Urgent orange, Routine green
-const URGENCY_BADGE = {
-  Urgent: 'border-rust-500/30 bg-rust-500/10 text-rust-600',
-  'Semi-Urgent': 'border-amber-500/30 bg-amber-500/10 text-amber-600',
-  Routine: 'border-sage-500/30 bg-sage-500/10 text-sage-600',
+const URGENCY_KIND = {
+  Urgent: 'urgent',
+  'Semi-Urgent': 'semi',
+  Routine: 'routine',
 };
 
 export function urgencyBadgeClass(level) {
-  return URGENCY_BADGE[level] ?? 'border-paper-300 bg-paper-200 text-slate-600';
+  return badge(URGENCY_KIND[level] ?? 'neutral');
 }

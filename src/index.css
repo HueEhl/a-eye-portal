@@ -44,6 +44,9 @@
   --color-routine-text: #0E4430;
   --color-routine-tint: #E2F1EB;
 
+  /* The only shadow: dialogs, dropdowns and the phone nav sheet */
+  --shadow-glass: 0 12px 40px rgb(14 68 48 / 0.18);
+
   /* Background gradient stops (same as the app's bg_app_gradient) */
   --color-bg-start: #E2F1E8;
   --color-bg-center: #F3F8F4;
@@ -93,6 +96,22 @@ body::before {
     radial-gradient(circle 260px at -20px 60px, rgb(58 155 176 / 0.15) 99%, transparent 100%),
     radial-gradient(circle 220px at calc(100% + 60px) 45%, rgb(139 127 209 / 0.15) 99%, transparent 100%),
     linear-gradient(135deg, var(--color-bg-start), var(--color-bg-center) 50%, var(--color-bg-end));
+}
+
+/* Hero panel (DESIGN.md section 1): deep green gradient with translucent sunshine, sky and lilac circles.
+   Used through ui.hero. The circles get their slow drift in the motion step. */
+.aeye-hero {
+  background:
+    radial-gradient(circle 140px at calc(100% - 10px) -20px, rgb(242 193 78 / 0.25) 99%, transparent 100%),
+    radial-gradient(circle 110px at -30px calc(100% + 20px), rgb(58 155 176 / 0.2) 99%, transparent 100%),
+    radial-gradient(circle 70px at 70% 110%, rgb(139 127 209 / 0.15) 99%, transparent 100%),
+    linear-gradient(135deg, var(--color-primary-dark), var(--color-primary));
+}
+
+/* Checkboxes and radio buttons in the brand green */
+input[type='checkbox'],
+input[type='radio'] {
+  accent-color: var(--color-primary);
 }
 
 @media (prefers-reduced-motion: reduce) {
