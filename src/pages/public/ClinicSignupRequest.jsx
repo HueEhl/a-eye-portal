@@ -4,6 +4,8 @@ import { collection, doc, writeBatch, serverTimestamp, query, where, getDocs } f
 import { db } from '../../firebase';
 import { geocodeAddress } from '../../utils/geocode';
 import { emailDomainExists } from '../../utils/emailDomain';
+import { banner, btn, card, input, label, link, text } from '../../components/ui';
+import Burst from '../../components/Burst';
 
 const MAX_FILE_BYTES = 10 * 1024 * 1024; // raw photo size; it gets shrunk before saving
 const ALLOWED_TYPES = ['image/jpeg', 'image/png'];
@@ -193,18 +195,19 @@ export default function ClinicSignupRequest() {
 
   if (submitted) {
     return (
-      <div className="flex min-h-screen items-center justify-center px-6">
-        <div className="max-w-sm text-center">
-          <h1 className="font-display text-2xl text-ink-900">Application sent</h1>
-          <p className="mt-3 font-sans text-sm text-slate-600">
+      <div className="flex min-h-screen items-center justify-center px-4 py-10 sm:px-6">
+        <div className={`w-full max-w-md text-center ${card}`}>
+          <div className="relative mx-auto flex size-16 items-center justify-center rounded-full bg-mint-tint">
+            <span aria-hidden="true" className="size-6 rounded-full bg-mint" />
+            <Burst trigger={1} />
+          </div>
+          <h1 className={`mt-5 ${text.pageTitle}`}>We got your application</h1>
+          <p className={`mt-3 ${text.body}`}>
             Thank you! An A-Eye admin will check your clinic's details. If
             your clinic is approved, we'll email your contact address a link
             to set your password.
           </p>
-          <Link
-            to="/login"
-            className="mt-6 inline-block font-sans text-sm font-semibold text-ink-900 underline"
-          >
+          <Link to="/login" className={`${btn.secondary} mt-6`}>
             Back to login
           </Link>
         </div>
@@ -213,158 +216,146 @@ export default function ClinicSignupRequest() {
   }
 
   return (
-    <div className="flex min-h-screen items-center justify-center px-6 py-12">
-      <div className="w-full max-w-4xl">
-        <h1 className="font-display text-2xl text-ink-900">Apply to join A-Eye</h1>
-        <p className="mt-2 font-sans text-sm text-slate-600">
+    <div className="min-h-screen px-4 py-10 sm:px-6">
+      <div className="mx-auto w-full max-w-3xl">
+        <h1 className={text.pageTitle}>Apply to join A-Eye</h1>
+        <p className={`mt-1 max-w-prose ${text.sub}`}>
           Fill in your clinic's details and send them to us. You don't need
           to make an account yet. An A-Eye admin will check your application
           and get back to you.
         </p>
 
-        <form onSubmit={handleSubmit} className="mt-8" noValidate>
-          <div className="grid gap-8 md:grid-cols-2">
-          <div className="space-y-5">
-          <div>
-            <label htmlFor="clin_name" className="block font-sans text-sm font-medium text-ink-900">
-              Clinic name
-            </label>
-            <input
-              id="clin_name"
-              name="clin_name"
-              type="text"
-              value={form.clin_name}
-              onChange={handleChange}
-              className="mt-1.5 w-full rounded-lg border border-paper-300 bg-white px-3.5 py-2.5 font-sans text-sm text-ink-900 outline-none focus:border-ink-500 focus:ring-2 focus:ring-ink-500/20"
-            />
-          </div>
+        <form onSubmit={handleSubmit} className="mt-6 space-y-6" noValidate>
+          <section className={card}>
+            <h2 className={text.sectionTitle}>About the clinic</h2>
+            <div className="mt-5 space-y-5">
+              <div>
+                <label htmlFor="clin_name" className={label}>Clinic name</label>
+                <input id="clin_name" name="clin_name" type="text" value={form.clin_name} onChange={handleChange} className={input} />
+              </div>
 
-          <div>
-            <label htmlFor="clin_address" className="block font-sans text-sm font-medium text-ink-900">
-              Address
-            </label>
-            <input
-              id="clin_address"
-              name="clin_address"
-              type="text"
-              value={form.clin_address}
-              onChange={handleChange}
-              className="mt-1.5 w-full rounded-lg border border-paper-300 bg-white px-3.5 py-2.5 font-sans text-sm text-ink-900 outline-none focus:border-ink-500 focus:ring-2 focus:ring-ink-500/20"
-            />
-          </div>
+              <div>
+                <label htmlFor="clin_yearsOperating" className={label}>How many years has the clinic been open?</label>
+                <input
+                  id="clin_yearsOperating"
+                  name="clin_yearsOperating"
+                  type="number"
+                  inputMode="numeric"
+                  min="0"
+                  step="1"
+                  value={form.clin_yearsOperating}
+                  onChange={handleChange}
+                  className={`${input} sm:max-w-xs`}
+                  placeholder="e.g. 5 (use 0 if under a year)"
+                />
+              </div>
 
-          <div>
-            <label htmlFor="clin_contactNum" className="block font-sans text-sm font-medium text-ink-900">
-              Contact number
-            </label>
-            <input
-              id="clin_contactNum"
-              name="clin_contactNum"
-              type="tel"
-              value={form.clin_contactNum}
-              onChange={handleChange}
-              className="mt-1.5 w-full rounded-lg border border-paper-300 bg-white px-3.5 py-2.5 font-sans text-sm text-ink-900 outline-none focus:border-ink-500 focus:ring-2 focus:ring-ink-500/20"
-            />
-          </div>
+              <div>
+                <label htmlFor="clin_about" className={label}>
+                  About the clinic <span className="font-normal text-ink-2">(optional)</span>
+                </label>
+                <textarea
+                  id="clin_about"
+                  name="clin_about"
+                  rows={4}
+                  maxLength={ABOUT_MAX}
+                  value={form.clin_about}
+                  onChange={handleChange}
+                  className={input}
+                />
+                <p className={`mt-1 text-right tabular-nums ${text.caption}`}>
+                  {form.clin_about.length}/{ABOUT_MAX}
+                </p>
+              </div>
+            </div>
+          </section>
 
-          <div>
-            <label htmlFor="clin_contactEmail" className="block font-sans text-sm font-medium text-ink-900">
-              Contact email
-            </label>
-            <input
-              id="clin_contactEmail"
-              name="clin_contactEmail"
-              type="email"
-              value={form.clin_contactEmail}
-              onChange={handleChange}
-              className="mt-1.5 w-full rounded-lg border border-paper-300 bg-white px-3.5 py-2.5 font-sans text-sm text-ink-900 outline-none focus:border-ink-500 focus:ring-2 focus:ring-ink-500/20"
-              placeholder="We'll send your login link here if you're approved"
-            />
-          </div>
+          <section className={card}>
+            <h2 className={text.sectionTitle}>Contact</h2>
+            <div className="mt-5 space-y-5">
+              <div>
+                <label htmlFor="clin_address" className={label}>Address</label>
+                <input id="clin_address" name="clin_address" type="text" value={form.clin_address} onChange={handleChange} className={input} />
+              </div>
+              <div className="grid gap-5 sm:grid-cols-2">
+                <div>
+                  <label htmlFor="clin_contactNum" className={label}>Contact number</label>
+                  <input id="clin_contactNum" name="clin_contactNum" type="tel" value={form.clin_contactNum} onChange={handleChange} className={input} />
+                </div>
+                <div>
+                  <label htmlFor="clin_contactEmail" className={label}>Contact email</label>
+                  <input
+                    id="clin_contactEmail"
+                    name="clin_contactEmail"
+                    type="email"
+                    value={form.clin_contactEmail}
+                    onChange={handleChange}
+                    className={input}
+                    placeholder="We'll send your login link here if you're approved"
+                  />
+                </div>
+              </div>
+            </div>
+          </section>
 
-          <div>
-            <label htmlFor="clin_yearsOperating" className="block font-sans text-sm font-medium text-ink-900">
-              How many years has the clinic been open?
-            </label>
-            <input
-              id="clin_yearsOperating"
-              name="clin_yearsOperating"
-              type="number"
-              inputMode="numeric"
-              min="0"
-              step="1"
-              value={form.clin_yearsOperating}
-              onChange={handleChange}
-              className="mt-1.5 w-full rounded-lg border border-paper-300 bg-white px-3.5 py-2.5 font-sans text-sm text-ink-900 outline-none focus:border-ink-500 focus:ring-2 focus:ring-ink-500/20"
-              placeholder="e.g. 5 (use 0 if under a year)"
-            />
-          </div>
-
-          <div>
-            <label htmlFor="clin_about" className="block font-sans text-sm font-medium text-ink-900">
-              About the clinic <span className="text-xs font-normal text-slate-400">(optional)</span>
-            </label>
-            <textarea
-              id="clin_about"
-              name="clin_about"
-              rows={3}
-              maxLength={ABOUT_MAX}
-              value={form.clin_about}
-              onChange={handleChange}
-              className="mt-1.5 w-full rounded-lg border border-paper-300 bg-white px-3.5 py-2.5 font-sans text-sm text-ink-900 outline-none focus:border-ink-500 focus:ring-2 focus:ring-ink-500/20"
-            />
-            <p className="mt-1 text-right font-sans text-xs text-slate-400">
-              {form.clin_about.length}/{ABOUT_MAX}
-            </p>
-          </div>
-
-          </div>
-
-          <div className="space-y-4 self-start rounded-lg border border-paper-300 bg-paper-200 p-4">
-            <p className="font-sans text-xs text-slate-600">
+          <section className={card}>
+            <h2 className={text.sectionTitle}>Documents</h2>
+            <p className={`mt-1 ${text.sub}`}>
               Upload a clear photo or scan of each document so we can check
               that your clinic is real. Use JPG or PNG, up to 10 MB each. We
               make the files smaller for you.
             </p>
-            {[
-              { key: 'permit', label: "Mayor's / Business Permit (current year)", required: true },
-              { key: 'doh', label: 'DOH License to Operate (only if your clinic needs one)', required: false },
-            ].map(({ key, label, required }) => (
-              <div key={key}>
-                <label htmlFor={`doc_${key}`} className="block font-sans text-sm font-medium text-ink-900">
-                  {label} {required ? <span className="text-rust-600">*</span> : <span className="text-xs text-slate-400">(optional)</span>}
-                </label>
-                <input
-                  id={`doc_${key}`}
-                  type="file"
-                  accept=".jpg,.jpeg,.png"
-                  onChange={(e) => handleFileChange(key, e)}
-                  className="mt-1.5 block w-full font-sans text-xs text-slate-600 file:mr-3 file:rounded-lg file:border-0 file:bg-ink-900 file:px-3 file:py-1.5 file:font-sans file:text-xs file:font-semibold file:text-paper-100"
-                />
-              </div>
-            ))}
-          </div>
-          </div>
+            <div className="mt-5 grid gap-4 sm:grid-cols-2">
+              {[
+                { key: 'permit', label: "Mayor's / Business Permit (current year)", required: true },
+                { key: 'doh', label: 'DOH License to Operate (only if your clinic needs one)', required: false },
+              ].map(({ key, label: docLabel, required }) => (
+                <div key={key} className="rounded-3xl border border-hairline bg-white/70 p-4">
+                  <label htmlFor={`doc_${key}`} className={text.headline}>
+                    {docLabel}{' '}
+                    {required ? (
+                      <span className="font-normal text-urgent-text">(needed)</span>
+                    ) : (
+                      <span className="font-normal text-ink-2">(optional)</span>
+                    )}
+                  </label>
+                  <input
+                    id={`doc_${key}`}
+                    type="file"
+                    accept=".jpg,.jpeg,.png"
+                    onChange={(e) => handleFileChange(key, e)}
+                    className="mt-3 block w-full font-sans text-sm text-ink-2 file:mr-3 file:min-h-10 file:cursor-pointer file:rounded-full file:border-0 file:bg-primary file:px-4 file:font-sans file:text-sm file:font-semibold file:text-white hover:file:bg-primary-dark"
+                  />
+                  {files[key] && <p className={`mt-2 ${text.caption}`}>Chosen: {files[key].name}</p>}
+                </div>
+              ))}
+            </div>
+          </section>
 
-          <div className="mt-6 space-y-5">
-                    <label className="flex items-start gap-2 font-sans text-sm text-slate-600">
-            <input
-              type="checkbox"
-              checked={agreed}
-              onChange={(e) => setAgreed(e.target.checked)}
-              className="mt-1"
-            />
-            <span>
-              I have read and agree to the{' '}
-              <a href="/terms" target="_blank" rel="noreferrer" className="font-semibold text-ink-900 underline">
-                Terms and Conditions
-              </a>
-              .
-            </span>
-          </label>
+          <section className={card}>
+            <h2 className={text.sectionTitle}>Account</h2>
+            <p className={`mt-1 ${text.sub}`}>
+              If we approve your clinic, we'll make your account and email the link to your contact email.
+            </p>
+            <label className="mt-5 flex min-h-11 cursor-pointer items-start gap-3 font-sans text-base text-ink">
+              <input
+                type="checkbox"
+                checked={agreed}
+                onChange={(e) => setAgreed(e.target.checked)}
+                className="mt-1 size-4 shrink-0"
+              />
+              <span>
+                I have read and agree to the{' '}
+                <a href="/terms" target="_blank" rel="noreferrer" className={link}>
+                  Terms and Conditions
+                </a>
+                .
+              </span>
+            </label>
+          </section>
 
           {error && (
-            <div role="alert" className="rounded-lg border border-rust-500/30 bg-rust-500/10 px-4 py-3 font-sans text-sm text-rust-600">
+            <div role="alert" className={banner.error}>
               {error}
             </div>
           )}
@@ -374,22 +365,24 @@ export default function ClinicSignupRequest() {
               type="submit"
               disabled={submitting || missing.length > 0}
               aria-describedby={missing.length > 0 ? 'submit-missing' : undefined}
-              className="w-full rounded-lg bg-ink-900 px-4 py-2.5 font-sans text-sm font-semibold text-paper-100 transition hover:bg-ink-700 disabled:cursor-not-allowed disabled:opacity-60"
+              className={`${btn.primary} w-full sm:w-auto`}
             >
               {submitting ? 'Sending…' : 'Send application'}
             </button>
             {missing.length > 0 && (
-              <p id="submit-missing" className="mt-2 font-sans text-xs text-slate-600">
+              <p id="submit-missing" className={`mt-2 ${text.sub}`}>
                 Still needed: {missing.join(', ')}.
               </p>
             )}
           </div>
-          </div>
         </form>
 
-        <Link to="/login" className="mt-6 block font-sans text-xs text-slate-400 underline">
-          Already have an account? Log in
-        </Link>
+        <p className={`mt-6 ${text.sub}`}>
+          Already have an account?{' '}
+          <Link to="/login" className={link}>
+            Log in
+          </Link>
+        </p>
       </div>
     </div>
   );

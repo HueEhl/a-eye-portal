@@ -4,7 +4,8 @@ import { db } from '../../firebase';
 import { useClinicId } from '../../hooks/useClinicId';
 import { compressImage } from '../../utils/compressImage';
 import { formatTimestamp } from '../../utils/formatDate';
-import { btn, card } from '../../components/ui';
+import { badge, banner, btn, card, dialog, text } from '../../components/ui';
+import { useToast } from '../../components/toastContext';
 
 const SLOTS = [
   { key: 'permit', label: "Mayor's / Business Permit (current year)", required: true },
@@ -19,6 +20,7 @@ export default function ClinicDocuments() {
   const [busyKey, setBusyKey] = useState(null);
   const [error, setError] = useState('');
   const [enlarged, setEnlarged] = useState(null);
+  const showToast = useToast();
 
   // Esc closes the enlarged document
   useEffect(() => {
@@ -71,6 +73,7 @@ export default function ClinicDocuments() {
         doc_uploadedAt: serverTimestamp(),
       });
       await updateDoc(doc(db, 'clinics', clinId), { clin_documents: arrayUnion(key) });
+      showToast('Document saved');
     } catch (err) {
       console.error(err);
       setError('We couldn’t save that document. Please try again.');
@@ -83,57 +86,60 @@ export default function ClinicDocuments() {
 
   return (
     <section className={card}>
-      <h3 className="font-display text-lg text-ink-900">Your documents</h3>
-      <p className="mt-1 font-sans text-sm text-slate-600">
+      <h3 className={text.sectionTitle}>Your documents</h3>
+      <p className={`mt-1 ${text.sub}`}>
         If a document expires or is wrong, upload a new one (JPG or PNG, up to 10 MB). Only A-Eye admins can see these.
       </p>
 
       {error && (
-        <p role="alert" className="mt-3 font-sans text-sm text-rust-600">
+        <p role="alert" className={`mt-4 ${banner.error}`}>
           {error}
         </p>
       )}
 
-      <div className="mt-5 space-y-4">
+      <div className="mt-5 grid gap-4 sm:grid-cols-2">
         {SLOTS.map(({ key, label, required }) => {
           const current = docs[key];
           return (
-            <div key={key} className="flex flex-wrap items-center gap-4 rounded-lg border border-paper-300 p-3">
+            <div key={key} className="flex flex-col rounded-3xl border border-hairline bg-white/70 p-4">
               {current ? (
-                <button type="button" onClick={() => setEnlarged({ label, src: current.doc_data })}>
-                  <img
-                    src={current.doc_data}
-                    alt={label}
-                    className="h-20 w-auto rounded-lg border border-paper-300 object-cover"
-                  />
+                <button
+                  type="button"
+                  onClick={() => setEnlarged({ label, src: current.doc_data })}
+                  className="block overflow-hidden rounded-2xl border border-hairline focus:outline-none focus-visible:ring-[3px] focus-visible:ring-primary/45"
+                >
+                  <img src={current.doc_data} alt={`${label}: click to see it bigger`} className="h-32 w-full bg-white object-cover" />
                 </button>
               ) : (
-                <div className="flex h-20 w-28 items-center justify-center rounded-lg bg-paper-200 font-sans text-xs text-slate-400">
+                <div className="flex h-32 items-center justify-center rounded-2xl border border-dashed border-hairline bg-surface-tint/60 px-3 text-center font-sans text-sm text-ink-2">
                   Not uploaded yet
                 </div>
               )}
 
-              <div className="flex-1">
-                <p className="font-sans text-sm font-medium text-ink-900">
-                  {label} {required ? <span className="text-rust-600">*</span> : <span className="text-xs text-slate-400">(optional)</span>}
-                </p>
-                {current?.doc_uploadedAt && (
-                  <p className="font-sans text-xs text-slate-400">
-                    Last updated {formatTimestamp(current.doc_uploadedAt)}
-                  </p>
+              <p className={`mt-3 ${text.headline}`}>{label}</p>
+              <div className="mt-2 flex flex-wrap items-center gap-2">
+                {current ? (
+                  <span className={badge('mint')}>Uploaded</span>
+                ) : required ? (
+                  <span className={badge('sunshine')}>Needed</span>
+                ) : (
+                  <span className={badge('neutral')}>Optional</span>
                 )}
               </div>
+              {current?.doc_uploadedAt && (
+                <p className={`mt-2 ${text.caption}`}>Last updated {formatTimestamp(current.doc_uploadedAt)}</p>
+              )}
 
               <label
-                className={`cursor-pointer rounded-lg border border-paper-300 px-3 py-1.5 font-sans text-xs font-semibold text-ink-900 hover:bg-paper-100 ${
+                className={`${btn.secondary} mt-4 w-full cursor-pointer focus-within:ring-[3px] focus-within:ring-primary/45 ${
                   busyKey === key ? 'pointer-events-none opacity-50' : ''
                 }`}
               >
-                {busyKey === key ? 'Saving…' : current ? 'Replace' : 'Upload'}
+                {busyKey === key ? 'Saving…' : current ? 'Upload a new one' : 'Upload'}
                 <input
                   type="file"
                   accept=".jpg,.jpeg,.png"
-                  className="hidden"
+                  className="sr-only"
                   onChange={(e) => handleFile(key, e)}
                 />
               </label>
@@ -147,12 +153,17 @@ export default function ClinicDocuments() {
           role="dialog"
           aria-modal="true"
           aria-label={enlarged.label}
-          className="fixed inset-0 z-50 flex flex-col items-center justify-center bg-black/70 p-4"
+          className={dialog.viewer}
           onClick={() => setEnlarged(null)}
         >
-          <p className="mb-2 font-sans text-sm font-semibold text-white">{enlarged.label}</p>
-          <img src={enlarged.src} alt={enlarged.label} className="max-h-[80vh] max-w-full rounded-lg bg-white" />
-          <button type="button" onClick={() => setEnlarged(null)} autoFocus className={`${btn.secondary} mt-3`}>
+          <p className="mb-3 font-sans text-base font-semibold text-white">{enlarged.label}</p>
+          <img
+            src={enlarged.src}
+            alt={enlarged.label}
+            className="aeye-pop max-h-[78vh] max-w-full rounded-2xl bg-white"
+            onClick={(e) => e.stopPropagation()}
+          />
+          <button type="button" onClick={() => setEnlarged(null)} autoFocus className={`${btn.secondary} mt-4`}>
             Close (Esc)
           </button>
         </div>

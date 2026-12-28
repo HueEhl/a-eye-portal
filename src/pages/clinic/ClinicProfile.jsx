@@ -4,7 +4,12 @@ import { db } from '../../firebase';
 import { useClinicId } from '../../hooks/useClinicId';
 import { geocodeAddress } from '../../utils/geocode';
 import ClinicDocuments from './ClinicDocuments';
-import { btn, input, card } from '../../components/ui';
+import { getMissingProfileItems } from '../../utils/clinicProfile';
+import { btn, input, label, card, hero, text, banner } from '../../components/ui';
+import PageTitle from '../../components/PageTitle';
+import Burst from '../../components/Burst';
+import { SkeletonRows } from '../../components/Skeleton';
+import { useToast } from '../../components/toastContext';
 
 const ABOUT_MAX = 500;
 
@@ -60,9 +65,6 @@ function summarizeSchedule(schedule) {
   return parts.join('; ');
 }
 
-const inputClass =
-  'mt-1 w-full rounded-lg border border-paper-300 bg-white px-3 py-2 font-sans text-sm text-ink-900 outline-none focus:border-ink-500 focus:ring-2 focus:ring-ink-500/20';
-
 export default function ClinicProfile() {
   const { clinId, loading: loadingClinId, error: clinIdError } = useClinicId();
 
@@ -83,6 +85,10 @@ export default function ClinicProfile() {
   const [error, setError] = useState('');
   const dirty = useRef(false); // true once the person has typed something, so we don't clobber their edits with live updates
   const [savedAddress, setSavedAddress] = useState(''); // the address as it actually is in Firestore, used to detect a real change
+  const [savedName, setSavedName] = useState(''); // for the welcome strip, so it doesn't change while typing
+  const wasIncomplete = useRef(false); // the saved profile still misses something
+  const [burst, setBurst] = useState(0);
+  const showToast = useToast();
 
   useEffect(() => {
     if (!clinId) return;
@@ -90,6 +96,8 @@ export default function ClinicProfile() {
     const unsubscribe = onSnapshot(doc(db, 'clinics', clinId), (snap) => {
       const data = snap.data();
       setSavedAddress(data?.clin_address ?? '');
+      setSavedName(data?.clin_name ?? '');
+      wasIncomplete.current = snap.exists() && getMissingProfileItems(data).length > 0;
       setHasSchedule(data?.clin_operatingSchedule != null);
       setLegacyHours(data?.clin_operatingHrs ?? '');
       if (!dirty.current) {
@@ -170,6 +178,15 @@ export default function ClinicProfile() {
         ...(coords || {}),
       });
       dirty.current = false;
+      const firstTimeComplete =
+        wasIncomplete.current &&
+        getMissingProfileItems({ ...rest, ...hoursFields, clin_operatingSchedule: anyOpen ? schedule : null }).length === 0;
+      if (firstTimeComplete) {
+        setBurst((n) => n + 1);
+        showToast('Profile finished. All pages are open now.');
+      } else {
+        showToast('Changes saved');
+      }
       setSaved(true);
       setTimeout(() => setSaved(false), 1500);
     } catch (err) {
@@ -182,70 +199,85 @@ export default function ClinicProfile() {
 
   if (loadingClinId || loading) {
     return (
-      <section className={card}>
-        <p className="font-sans text-sm text-slate-600">Loading…</p>
-      </section>
+      <div>
+        <PageTitle title="Clinic profile" />
+        <SkeletonRows count={3} />
+      </div>
     );
   }
 
   if (clinIdError) {
     return (
-      <section className={card}>
-        <p role="alert" className="font-sans text-sm text-rust-600">{clinIdError}</p>
-      </section>
+      <div>
+        <PageTitle title="Clinic profile" />
+        <p role="alert" className={banner.error}>{clinIdError}</p>
+      </div>
     );
   }
 
+  const fieldLabel = label;
+
   return (
     <div className="space-y-6">
-    <div className="grid items-start gap-6 lg:grid-cols-2">
-    <section className={card}>
-      <h3 className="font-display text-lg text-ink-900">Clinic profile</h3>
-      <p className="mt-1 font-sans text-sm text-slate-600">
+    <div className={hero}>
+      <p className="relative font-sans text-sm font-medium text-white/80">Clinic profile</p>
+      <h2 className="relative mt-1 font-sans text-2xl font-bold leading-tight sm:text-[1.75rem]">
+        Welcome{savedName ? `, ${savedName}` : ''}
+      </h2>
+      <p className="relative mt-2 max-w-prose font-sans text-base text-white/90">
         Patients and A-Eye admins see these details about your clinic.
       </p>
+    </div>
 
-      <form id="profile-form" onSubmit={handleSave} className="mt-5 space-y-4">
+    <div className="grid items-start gap-6 lg:grid-cols-2">
+    <section className={card}>
+      <h3 className={text.sectionTitle}>Contact details</h3>
+
+      <form id="profile-form" onSubmit={handleSave} className="mt-5 space-y-5">
         <div>
-          <label className="block font-sans text-xs font-medium text-ink-900">Clinic name</label>
+          <label htmlFor="clin_name" className={fieldLabel}>Clinic name</label>
           <input
+            id="clin_name"
             type="text"
             value={draft.clin_name}
             onChange={(e) => handleChange('clin_name', e.target.value)}
-            className={`${input} mt-1`}
+            className={input}
           />
         </div>
 
         <div>
-          <label className="block font-sans text-xs font-medium text-ink-900">Address</label>
+          <label htmlFor="clin_address" className={fieldLabel}>Address</label>
           <input
+            id="clin_address"
             type="text"
             value={draft.clin_address}
             onChange={(e) => handleChange('clin_address', e.target.value)}
-            className={`${input} mt-1`}
+            className={input}
           />
         </div>
 
-        <div className="grid gap-4 sm:grid-cols-2">
+        <div className="grid gap-5 sm:grid-cols-2">
           <div>
-            <label className="block font-sans text-xs font-medium text-ink-900">Contact number</label>
+            <label htmlFor="clin_contactNum" className={fieldLabel}>Contact number</label>
             <input
+              id="clin_contactNum"
               type="tel"
               value={draft.clin_contactNum}
               onChange={(e) => handleChange('clin_contactNum', e.target.value)}
-              className={`${input} mt-1`}
+              className={input}
             />
           </div>
           <div>
-            <label className="block font-sans text-xs font-medium text-ink-900">Email (you also use this to log in)</label>
+            <label htmlFor="clin_contactEmail" className={fieldLabel}>Email (you also use this to log in)</label>
             <input
+              id="clin_contactEmail"
               type="email"
               value={draft.clin_contactEmail}
               readOnly
               aria-describedby="email-note"
-              className="mt-1 w-full cursor-not-allowed rounded-lg border border-paper-300 bg-paper-100 px-3 py-2 font-sans text-sm text-slate-600 outline-none"
+              className={`${input} cursor-not-allowed text-ink-2`}
             />
-            <p id="email-note" className="mt-1 font-sans text-xs text-slate-400">
+            <p id="email-note" className={`mt-1.5 ${text.caption}`}>
               To change it, please contact A-Eye.
             </p>
           </div>
@@ -258,58 +290,59 @@ export default function ClinicProfile() {
     </div>
 
     <section className={card}>
-      <h3 className="font-display text-lg text-ink-900">Clinic information</h3>
-      <p className="mt-1 font-sans text-sm text-slate-600">
+      <h3 className={text.sectionTitle}>Clinic information</h3>
+      <p className={`mt-1 ${text.sub}`}>
         Patients see this in the A-Eye app. Click Save changes at the bottom to save it.
       </p>
 
-      <div className="mt-5 space-y-4">
-        <div>
-          <label className="block font-sans text-xs font-medium text-ink-900">Opening hours</label>
+      <div className="mt-5 space-y-6">
+        <fieldset>
+          <legend className={fieldLabel}>Opening hours</legend>
           {!hasSchedule && legacyHours && (
-            <p className="mt-1 font-sans text-xs text-slate-400">
+            <p className={`mb-2 ${text.caption}`}>
               Patients now see: “{legacyHours}”. Set your days below to replace it.
             </p>
           )}
-          <div className="mt-2 space-y-2">
-            {DAYS.map(({ key, label }) => {
+          <div className="divide-y divide-separator rounded-2xl border border-hairline bg-white/60">
+            {DAYS.map(({ key, label: dayLabel }) => {
               const day = draft.clin_operatingSchedule[key];
               return (
-                <div key={key} className="flex flex-wrap items-center gap-3">
-                  <label className="flex w-20 items-center gap-2 font-sans text-sm text-ink-900">
+                <div key={key} className="flex min-h-14 flex-wrap items-center gap-3 px-4 py-2">
+                  <label className="flex min-h-11 w-24 cursor-pointer items-center gap-2.5 font-sans text-base font-semibold text-ink">
                     <input
                       type="checkbox"
+                      className="size-4"
                       checked={Boolean(day)}
                       onChange={(e) => setDayHours(key, e.target.checked ? { ...DEFAULT_DAY_HOURS } : null)}
                     />
-                    {label}
+                    {dayLabel}
                   </label>
                   {day ? (
-                    <div className="flex items-center gap-2">
+                    <div className="flex flex-wrap items-center gap-2">
                       <input
                         type="time"
                         value={day.open}
                         onChange={(e) => setDayHours(key, { ...day, open: e.target.value })}
-                        aria-label={`${label} opening time`}
-                        className="rounded-lg border border-paper-300 bg-white px-2 py-1 font-sans text-sm text-ink-900 outline-none focus:border-ink-500 focus:ring-2 focus:ring-ink-500/20"
+                        aria-label={`${dayLabel} opening time`}
+                        className={`${input} w-auto`}
                       />
-                      <span className="font-sans text-xs text-slate-600">to</span>
+                      <span className={text.sub}>to</span>
                       <input
                         type="time"
                         value={day.close}
                         onChange={(e) => setDayHours(key, { ...day, close: e.target.value })}
-                        aria-label={`${label} closing time`}
-                        className="rounded-lg border border-paper-300 bg-white px-2 py-1 font-sans text-sm text-ink-900 outline-none focus:border-ink-500 focus:ring-2 focus:ring-ink-500/20"
+                        aria-label={`${dayLabel} closing time`}
+                        className={`${input} w-auto`}
                       />
                     </div>
                   ) : (
-                    <span className="font-sans text-xs text-slate-400">Closed</span>
+                    <span className={text.sub}>Closed</span>
                   )}
                 </div>
               );
             })}
           </div>
-          <div className="mt-2 flex flex-wrap items-center gap-3">
+          <div className="mt-3 flex flex-wrap items-center gap-3">
             <button
               type="button"
               onClick={copyFirstOpenDayToAll}
@@ -317,36 +350,38 @@ export default function ClinicProfile() {
             >
               Use the first day's hours for all open days
             </button>
-            <span className="font-sans text-xs text-slate-600">
+            <span className={text.sub}>
               {summarizeSchedule(draft.clin_operatingSchedule) || 'No open days set'}
             </span>
           </div>
-        </div>
+        </fieldset>
 
-        <div className="grid gap-4 sm:grid-cols-2">
+        <div className="grid gap-5 sm:grid-cols-2">
           <div>
-            <label className="block font-sans text-xs font-medium text-ink-900">Years open</label>
+            <label htmlFor="clin_yearsOperating" className={fieldLabel}>Years open</label>
             <input
+              id="clin_yearsOperating"
               type="number"
               min="0"
               step="1"
               value={draft.clin_yearsOperating}
               onChange={(e) => handleChange('clin_yearsOperating', e.target.value)}
-              className={inputClass}
+              className={input}
             />
           </div>
         </div>
 
         <div>
-          <label className="block font-sans text-xs font-medium text-ink-900">About the clinic</label>
+          <label htmlFor="clin_about" className={fieldLabel}>About the clinic</label>
           <textarea
-            rows={3}
+            id="clin_about"
+            rows={4}
             maxLength={ABOUT_MAX}
             value={draft.clin_about}
             onChange={(e) => handleChange('clin_about', e.target.value)}
-            className={inputClass}
+            className={input}
           />
-          <p className="mt-1 text-right font-sans text-xs text-slate-400">
+          <p className={`mt-1 text-right tabular-nums ${text.caption}`}>
             {draft.clin_about.length}/{ABOUT_MAX}
           </p>
         </div>
@@ -354,14 +389,17 @@ export default function ClinicProfile() {
     </section>
 
     {/* Stays at the bottom of the screen while scrolling, so Save is always within reach */}
-    <div className="sticky bottom-0 z-10 -mx-1 flex flex-wrap items-center gap-3 rounded-xl border border-paper-300 bg-white/95 px-4 py-3 shadow-md backdrop-blur">
-      <button type="submit" form="profile-form" disabled={saving} className={btn.primary}>
-        {saved ? 'Saved!' : saving ? 'Saving…' : 'Save changes'}
-      </button>
+    <div className="sticky bottom-0 z-10 flex flex-wrap items-center gap-3 rounded-3xl border border-hairline bg-glass-strong px-4 py-3 shadow-glass">
+      <span className="relative">
+        <button type="submit" form="profile-form" disabled={saving} className={btn.primary}>
+          {saved ? 'Saved!' : saving ? 'Saving…' : 'Save changes'}
+        </button>
+        <Burst trigger={burst} />
+      </span>
       {error ? (
-        <p role="alert" className="font-sans text-sm text-rust-600">{error}</p>
+        <p role="alert" className="font-sans text-[0.9375rem] font-medium text-urgent-text">{error}</p>
       ) : (
-        <p className="font-sans text-xs text-slate-400">Saves everything on this page.</p>
+        <p className={text.caption}>Saves everything on this page.</p>
       )}
     </div>
     </div>
