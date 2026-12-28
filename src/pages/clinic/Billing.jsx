@@ -6,7 +6,15 @@ import { useAuth } from '../../context/AuthContext';
 import { useClinicId } from '../../hooks/useClinicId';
 import { formatTimestamp, formatDateString } from '../../utils/formatDate';
 import { COMMISSION_PER_APPT, computeOwed, commissionDueDate, isFeaturedPayment } from '../../utils/billing';
-import { card } from '../../components/ui';
+import { banner, btn, card, empty, rowBar, text, tile } from '../../components/ui';
+import PageTitle from '../../components/PageTitle';
+import { SkeletonTiles } from '../../components/Skeleton';
+import { useCountUp } from '../../hooks/useCountUp';
+
+// "₱1,250"
+function peso(n) {
+  return `₱${(n ?? 0).toLocaleString('en-PH')}`;
+}
 
 const BILLING_URL = import.meta.env.VITE_BILLING_URL;
 
@@ -23,6 +31,7 @@ export default function Billing() {
   const [ready, setReady] = useState({ appts: false, pays: false, sess: false, clinic: false });
   const [paying, setPaying] = useState(false);
   const [error, setError] = useState('');
+  const [liveOk, setLiveOk] = useState(true);
 
   useEffect(() => {
     if (!clinId) return;
@@ -41,6 +50,7 @@ export default function Billing() {
       (err) => {
         console.error(err);
         setError('We couldn’t load your appointments. Please refresh the page.');
+        setLiveOk(false);
         setReady((r) => ({ ...r, appts: true }));
       }
     );
@@ -57,6 +67,7 @@ export default function Billing() {
       (err) => {
         console.error(err);
         setError('We couldn’t load your payments. Please refresh the page.');
+        setLiveOk(false);
         setReady((r) => ({ ...r, pays: true }));
       }
     );
@@ -200,161 +211,172 @@ export default function Billing() {
     }
   }
 
-  if (loadingClinId || (clinId && !(ready.appts && ready.pays && ready.sess && ready.clinic))) {
+  const owedShown = useCountUp(owed);
+  const paidShown = useCountUp(totalPaid);
+  const loadingPage = loadingClinId || (clinId && !(ready.appts && ready.pays && ready.sess && ready.clinic));
+
+  const title = (
+    <PageTitle
+      title="Payments"
+      description={`A-Eye charges ₱${COMMISSION_PER_APPT} for each patient you mark as came. You can pay your fees here by card.`}
+      live={loadingPage || clinIdError ? undefined : liveOk}
+    />
+  );
+
+  if (loadingPage) {
     return (
-      <section className={card}>
-        <p className="font-sans text-sm text-slate-600">Loading…</p>
-      </section>
+      <div>
+        {title}
+        <SkeletonTiles count={2} />
+      </div>
     );
   }
 
   if (clinIdError) {
     return (
-      <section className={card}>
-        <p role="alert" className="font-sans text-sm text-rust-600">{clinIdError}</p>
-      </section>
+      <div>
+        {title}
+        <p role="alert" className={banner.error}>{clinIdError}</p>
+      </div>
     );
   }
 
   return (
-    <section className={card}>
-      <h3 className="font-display text-lg text-ink-900">Billing</h3>
-      <p className="mt-1 font-sans text-sm text-slate-600">
-        A-Eye charges ₱{COMMISSION_PER_APPT} for each patient you mark as came.
-        You can pay your fees here by card.
-      </p>
+    <div>
+      {title}
 
-      {searchParams.get('paid') && (
-        <p className="mt-4 rounded-lg border border-sage-500/30 bg-sage-500/10 px-4 py-3 font-sans text-sm text-sage-600">
-          We got your payment. It will show as paid after an A-Eye admin checks it.
-        </p>
-      )}
-      {searchParams.get('cancelled') && (
-        <p className="mt-4 rounded-lg border border-paper-300 bg-paper-200 px-4 py-3 font-sans text-sm text-slate-600">
-          You cancelled the payment. You were not charged.
-        </p>
-      )}
-      {awaitingAmount > 0 && (
-        <p className="mt-4 rounded-lg border border-amber-500/30 bg-amber-500/10 px-4 py-3 font-sans text-sm text-amber-600">
-          We got your ₱{awaitingAmount} payment. It's waiting for an A-Eye admin to check it.
-          {awaiting.map(
-            (s, i) =>
-              s.receipt_url && (
-                <a
-                  key={s.id}
-                  href={s.receipt_url}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="ml-2 font-medium underline"
-                >
-                  View receipt{awaiting.length > 1 ? ` ${i + 1}` : ''}
-                </a>
-              )
-          )}
-        </p>
-      )}
-      {error && (
-        <p role="alert" className="mt-4 font-sans text-sm text-rust-600">{error}</p>
-      )}
+      <div className="space-y-3">
+        {searchParams.get('paid') && (
+          <p role="status" className={banner.success}>
+            We got your payment. It will show as paid after an A-Eye admin checks it.
+          </p>
+        )}
+        {searchParams.get('cancelled') && (
+          <p role="status" className={banner.info}>
+            You cancelled the payment. You were not charged.
+          </p>
+        )}
+        {awaitingAmount > 0 && (
+          <p role="status" className={banner.attention}>
+            We got your {peso(awaitingAmount)} payment. It's waiting for an A-Eye admin to check it.
+            {awaiting.map(
+              (s, i) =>
+                s.receipt_url && (
+                  <a
+                    key={s.id}
+                    href={s.receipt_url}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="ml-2 font-semibold underline"
+                  >
+                    See receipt{awaiting.length > 1 ? ` ${i + 1}` : ''}
+                  </a>
+                )
+            )}
+          </p>
+        )}
+        {error && (
+          <p role="alert" className={banner.error}>{error}</p>
+        )}
+      </div>
 
-      <div className="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-2">
-        <div className="rounded-lg bg-amber-500/10 p-4">
-          <p className="font-sans text-xs uppercase tracking-wide text-amber-600">Fees to pay</p>
-          <p className="mt-1 font-display text-2xl text-ink-900">₱{owed}</p>
-          <p className="font-sans text-xs text-slate-600">
+      <div className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2">
+        <div className={tile.sunshine}>
+          <p className={text.stat}>{peso(owedShown)}</p>
+          <p className={`mt-2 text-sunshine-text ${text.tileTitle}`}>Fees to pay</p>
+          <p className={`mt-1 ${text.sub}`}>
             {unsettledCount} visit{unsettledCount === 1 ? '' : 's'} not paid yet
           </p>
         </div>
-        <div className="rounded-lg bg-sage-500/10 p-4">
-          <p className="font-sans text-xs uppercase tracking-wide text-sage-600">Paid so far</p>
-          <p className="mt-1 font-display text-2xl text-ink-900">₱{totalPaid}</p>
-          <p className="font-sans text-xs text-slate-600">
+        <div className={tile.mint}>
+          <p className={text.stat}>{peso(paidShown)}</p>
+          <p className={`mt-2 text-mint-text ${text.tileTitle}`}>Paid so far</p>
+          <p className={`mt-1 ${text.sub}`}>
             {firstPaymentAt ? `First payment: ${formatTimestamp(firstPaymentAt)}` : 'No payments yet'}
           </p>
         </div>
       </div>
 
-      {unpaidRows.length > 0 && (
-        <div className="mt-4 rounded-lg border border-paper-300">
-          <p className="border-b border-paper-300 px-4 py-2 font-sans text-xs font-semibold uppercase tracking-wide text-slate-600">
-            Visits not paid yet · pay within 7 days of each visit
+      <section className={`mt-6 ${card}`}>
+        <h3 className={text.sectionTitle}>Pay your fees</h3>
+        {unpaidRows.length > 0 && (
+          <>
+            <p className={`mt-1 ${text.sub}`}>Pay within 7 days of each visit.</p>
+            <ul className="mt-4 max-h-72 overflow-y-auto rounded-3xl border border-hairline bg-white/70">
+              {unpaidRows.map((r) => {
+                const overdue = r.due && r.due < todayStart;
+                return (
+                  <li
+                    key={r.id}
+                    className={`flex min-h-14 flex-wrap items-center justify-between gap-2 border-t border-separator px-4 py-2 first:border-t-0 ${rowBar(overdue ? 'semi' : 'sunshine')}`}
+                  >
+                    <span className={`tabular-nums ${text.body}`}>
+                      {r.date ? formatDateString(r.date) : 'Visit'} · {peso(COMMISSION_PER_APPT)}
+                    </span>
+                    <span className={overdue ? 'font-sans text-[0.9375rem] font-semibold text-semi-text' : text.sub}>
+                      {r.due
+                        ? `${overdue ? 'Late since' : 'Pay by'} ${r.due.toLocaleDateString('en-PH', { month: 'short', day: 'numeric', year: 'numeric' })}`
+                        : 'No due date'}
+                    </span>
+                  </li>
+                );
+              })}
+            </ul>
+          </>
+        )}
+
+        <div className="mt-5">
+          <button onClick={handlePayNow} disabled={owed === 0 || paying || confirming} className={btn.primary}>
+            {paying
+              ? 'Opening payment page…'
+              : confirming
+              ? 'Checking your payment…'
+              : owed === 0
+              ? 'Nothing to pay'
+              : `Pay ${peso(owed)} now`}
+          </button>
+          <p className={`mt-2 ${text.caption}`}>
+            Test mode: no real money is used. Use card number 4242 4242 4242 4242, any future date, and any 3 numbers for the security code.
           </p>
-          <ul className="max-h-64 divide-y divide-paper-300 overflow-y-auto">
-            {unpaidRows.map((r) => {
-              const overdue = r.due && r.due < todayStart;
-              return (
-                <li key={r.id} className="flex flex-wrap items-center justify-between gap-2 px-4 py-2 font-sans text-xs">
-                  <span className="text-ink-900">
-                    {r.date ? formatDateString(r.date) : 'Visit'} · ₱{COMMISSION_PER_APPT}
-                  </span>
-                  <span className={overdue ? 'font-semibold text-rust-600' : 'text-slate-600'}>
-                    {r.due
-                      ? `${overdue ? 'Late since' : 'Pay by'} ${r.due.toLocaleDateString('en-PH', { month: 'short', day: 'numeric', year: 'numeric' })}`
-                      : 'No due date'}
-                  </span>
-                </li>
-              );
-            })}
-          </ul>
         </div>
-      )}
+      </section>
 
-      <div className="mt-5">
-        <button
-          onClick={handlePayNow}
-          disabled={owed === 0 || paying || confirming}
-          className="rounded-lg bg-ink-900 px-4 py-2 font-sans text-sm font-semibold text-paper-100 transition hover:bg-ink-700 disabled:cursor-not-allowed disabled:opacity-50"
-        >
-          {paying
-            ? 'Opening payment page…'
-            : confirming
-            ? 'Checking your payment…'
-            : owed === 0
-            ? 'Nothing to pay'
-            : `Pay ₱${owed} now`}
-        </button>
-        <p className="mt-2 font-sans text-xs text-slate-400">
-          Test mode: no real money is used. Use card number 4242 4242 4242 4242, any future date, and any 3 numbers for the security code.
-        </p>
-      </div>
-
-      <div className="mt-6">
-        <p className="font-sans text-xs font-semibold uppercase tracking-wide text-slate-600">
-          Payment history
-        </p>
+      <section className={`mt-6 ${card}`}>
+        <h3 className={text.sectionTitle}>Payment history</h3>
         {history.length === 0 ? (
-          <p className="mt-3 font-sans text-sm text-slate-600">No payments yet.</p>
+          <p className={`mt-4 ${empty}`}>No payments yet. Your payments will show here.</p>
         ) : (
-          <div className="mt-3 space-y-2">
-            {history.map((h) => (
-              <div
+          <ul className="mt-4 overflow-hidden rounded-3xl border border-hairline bg-white/70">
+            {history.map((h, i) => (
+              <li
                 key={h.key}
-                className="flex items-center justify-between rounded-lg border border-paper-300 px-4 py-3"
+                style={{ '--i': i }}
+                className={`aeye-rise flex min-h-14 items-center justify-between gap-3 border-t border-separator px-4 py-3 first:border-t-0 ${rowBar('mint')}`}
               >
                 <div>
-                  <p className="font-sans text-sm font-semibold text-ink-900">₱{h.amount}</p>
-                  <p className="font-sans text-xs text-slate-600">
+                  <p className={`tabular-nums ${text.headline}`}>{peso(h.amount)}</p>
+                  <p className={text.sub}>
                     {h.count} visit{h.count === 1 ? '' : 's'} · {h.method}
                   </p>
                 </div>
                 <div className="text-right">
-                  <p className="font-sans text-xs text-slate-400">{h.when}</p>
+                  <p className={text.caption}>{h.when}</p>
                   {receiptBySession[h.key] && (
                     <a
                       href={receiptBySession[h.key]}
                       target="_blank"
                       rel="noreferrer"
-                      className="font-sans text-xs font-medium text-ink-900 underline"
+                      className="font-sans text-sm font-semibold text-primary underline underline-offset-2 hover:text-primary-dark"
                     >
-                      View receipt
+                      See receipt
                     </a>
                   )}
                 </div>
-              </div>
+              </li>
             ))}
-          </div>
+          </ul>
         )}
-      </div>
-    </section>
+      </section>
+    </div>
   );
 }

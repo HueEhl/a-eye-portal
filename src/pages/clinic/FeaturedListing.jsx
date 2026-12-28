@@ -4,7 +4,18 @@ import { collection, query, where, doc, onSnapshot, updateDoc } from 'firebase/f
 import { db } from '../../firebase';
 import { useAuth } from '../../context/AuthContext';
 import { useClinicId } from '../../hooks/useClinicId';
-import { btn, card } from '../../components/ui';
+import { badge, banner, btn, card, empty, rowBar, text, tile } from '../../components/ui';
+import PageTitle from '../../components/PageTitle';
+import { SkeletonTiles } from '../../components/Skeleton';
+import { formatTimestamp } from '../../utils/formatDate';
+
+// How each payment looks in the history list
+const SESSION_STATUS = {
+  pending: { label: 'Not finished', kind: 'neutral' },
+  awaiting_verification: { label: 'Waiting for A-Eye to check', kind: 'sunshine' },
+  verified: { label: 'Accepted', kind: 'mint' },
+  rejected: { label: 'Not accepted', kind: 'lilac' },
+};
 
 const BILLING_URL = import.meta.env.VITE_BILLING_URL;
 const FEATURED_LISTING_FEE = 300; // display only: the billing server sets the real amount
@@ -134,27 +145,28 @@ export default function FeaturedListing() {
     }
   }
 
-  if (loadingClinId) {
+  const title = (
+    <PageTitle
+      title="Get featured"
+      description="Featured clinics show near the top when patients look for a clinic in the A-Eye app."
+    />
+  );
+
+  if (loadingClinId || (!clinIdError && !clinicData)) {
     return (
-      <section className={card}>
-        <p className="font-sans text-sm text-slate-600">Loading…</p>
-      </section>
+      <div>
+        {title}
+        <SkeletonTiles count={1} />
+      </div>
     );
   }
 
   if (clinIdError) {
     return (
-      <section className={card}>
-        <p role="alert" className="font-sans text-sm text-rust-600">{clinIdError}</p>
-      </section>
-    );
-  }
-
-  if (!clinicData) {
-    return (
-      <section className={card}>
-        <p className="font-sans text-sm text-slate-600">Loading…</p>
-      </section>
+      <div>
+        {title}
+        <p role="alert" className={banner.error}>{clinIdError}</p>
+      </div>
     );
   }
 
@@ -164,114 +176,125 @@ export default function FeaturedListing() {
   const copy = STATUS_COPY[status];
   const awaitingSession = featuredSessions.find((s) => s.status === 'awaiting_verification');
   const pendingSession = featuredSessions.find((s) => s.status === 'pending');
-  const verifiedSession = featuredSessions
-    .filter((s) => s.status === 'verified')
-    .sort((a, b) => (b.created_at?.toMillis?.() ?? 0) - (a.created_at?.toMillis?.() ?? 0))[0];
-  const latestSession = [...featuredSessions].sort(
+  const sortedSessions = [...featuredSessions].sort(
     (a, b) => (b.created_at?.toMillis?.() ?? 0) - (a.created_at?.toMillis?.() ?? 0)
-  )[0];
+  );
+  const verifiedSession = sortedSessions.find((s) => s.status === 'verified');
+  const latestSession = sortedSessions[0];
   const lastRejected = status === 'none' && latestSession?.status === 'rejected';
   // Returned from Stripe, but the server has not recorded the payment yet
   const confirming = Boolean(searchParams.get('paid')) && status === 'none' && Boolean(pendingSession);
+  const history = sortedSessions.filter((s) => s.status !== 'pending');
 
   return (
-    <section className={card}>
-      <h3 className="font-display text-lg text-ink-900">Get featured</h3>
-      <p className="mt-1 font-sans text-sm text-slate-600">{copy.description}</p>
+    <div>
+      {title}
 
-      <div className="mt-4 flex flex-wrap items-center gap-3">
-        <span
-          className={`rounded-full border px-3 py-1 font-sans text-xs font-semibold ${
-            status === 'active'
-              ? 'border-sage-500/30 bg-sage-500/10 text-sage-600'
-              : status === 'awaiting_verification'
-              ? 'border-amber-500/30 bg-amber-500/10 text-amber-600'
-              : 'border-paper-300 bg-paper-200 text-slate-600'
-          }`}
-        >
-          {copy.label}
-        </span>
-
-        {status === 'active' && (
-          <button
-            onClick={handleStopFeatured}
-            disabled={stopping}
-            className={btn.danger}
-          >
-            {stopping ? 'Stopping…' : 'Stop being featured'}
-          </button>
+      <div className="space-y-3">
+        {confirming && (
+          <p role="status" className={banner.success}>
+            We got your payment. Checking it now…
+          </p>
+        )}
+        {searchParams.get('cancelled') && status === 'none' && (
+          <p role="status" className={banner.info}>
+            You cancelled the payment. You were not charged.
+          </p>
+        )}
+        {lastRejected && (
+          <p role="status" className={banner.error}>
+            An A-Eye admin did not accept your last payment to be featured. Please contact A-Eye about getting your money back.
+          </p>
+        )}
+        {error && (
+          <p role="alert" className={banner.error}>
+            {error}
+          </p>
         )}
       </div>
 
-      {confirming && (
-        <p className="mt-4 rounded-lg border border-sage-500/30 bg-sage-500/10 px-4 py-3 font-sans text-sm text-sage-600">
-          We got your payment. Checking it now…
-        </p>
-      )}
-      {searchParams.get('cancelled') && status === 'none' && (
-        <p className="mt-4 rounded-lg border border-paper-300 bg-paper-200 px-4 py-3 font-sans text-sm text-slate-600">
-          You cancelled the payment. You were not charged.
-        </p>
-      )}
-      {lastRejected && (
-        <p className="mt-4 rounded-lg border border-rust-500/30 bg-rust-500/10 px-4 py-3 font-sans text-sm text-rust-600">
-          An A-Eye admin did not accept your last payment to be featured. Please contact A-Eye about getting your money back.
-        </p>
-      )}
-
-      {status === 'awaiting_verification' && (
-        <p className="mt-4 rounded-lg border border-amber-500/30 bg-amber-500/10 px-4 py-3 font-sans text-sm text-amber-600">
-          We got your ₱{awaitingSession?.amount ?? FEATURED_LISTING_FEE} payment. It's waiting for an A-Eye admin to check it.
-          {awaitingSession?.receipt_url && (
-            <a
-              href={awaitingSession.receipt_url}
-              target="_blank"
-              rel="noreferrer"
-              className="ml-2 font-medium underline"
-            >
-              View receipt
-            </a>
-          )}
-        </p>
-      )}
-
-      {status === 'none' && (
-        <div className="mt-5 rounded-lg bg-amber-500/10 p-4">
-          <p className="font-sans text-xs uppercase tracking-wide text-amber-600">Fee to be featured</p>
-          <p className="mt-1 font-display text-2xl text-ink-900">₱{FEATURED_LISTING_FEE}</p>
-          <button
-            onClick={handlePayNow}
-            disabled={paying || confirming}
-            className="mt-3 rounded-lg bg-ink-900 px-4 py-2 font-sans text-sm font-semibold text-paper-100 transition hover:bg-ink-700 disabled:cursor-not-allowed disabled:opacity-50"
-          >
-            {paying
-              ? 'Opening payment page…'
-              : confirming
-              ? 'Checking your payment…'
-              : `Pay ₱${FEATURED_LISTING_FEE} to be featured`}
-          </button>
-          <p className="mt-2 font-sans text-xs text-slate-400">
-            Test mode: no real money is used. Use card number 4242 4242 4242 4242, any future date, and any 3 numbers for the security code.
-          </p>
+      <div className={`mt-6 ${tile.sunshine}`}>
+        <div className="flex flex-wrap items-center gap-3 pr-8">
+          <span className={badge(status === 'active' ? 'mint' : status === 'awaiting_verification' ? 'sunshine' : 'neutral')}>
+            {copy.label}
+          </span>
         </div>
-      )}
+        <p className={`mt-3 max-w-prose ${text.body}`}>{copy.description}</p>
 
-      {status === 'active' && verifiedSession?.receipt_url && (
-        <a
-          href={verifiedSession.receipt_url}
-          target="_blank"
-          rel="noreferrer"
-          className="mt-3 inline-block font-sans text-xs font-medium text-ink-900 underline"
-        >
-          See your receipt
-        </a>
-      )}
+        {status === 'awaiting_verification' && (
+          <p className={`mt-3 ${text.sub}`}>
+            We got your ₱{awaitingSession?.amount ?? FEATURED_LISTING_FEE} payment. It's waiting for an A-Eye admin to check it.
+            {awaitingSession?.receipt_url && (
+              <a href={awaitingSession.receipt_url} target="_blank" rel="noreferrer" className="ml-2 font-semibold text-primary underline">
+                See receipt
+              </a>
+            )}
+          </p>
+        )}
 
-      {error && (
-        <p role="alert" className="mt-3 font-sans text-sm text-rust-600">
-          {error}
-        </p>
-      )}
-    </section>
+        {status === 'none' && (
+          <div className="mt-5">
+            <p className={text.caption}>Fee to be featured</p>
+            <p className={`mt-1 ${text.stat}`}>₱{FEATURED_LISTING_FEE}</p>
+            <button onClick={handlePayNow} disabled={paying || confirming} className={`${btn.sunshine} mt-4`}>
+              {paying
+                ? 'Opening payment page…'
+                : confirming
+                ? 'Checking your payment…'
+                : `Pay ₱${FEATURED_LISTING_FEE} to be featured`}
+            </button>
+            <p className={`mt-2 ${text.caption}`}>
+              Test mode: no real money is used. Use card number 4242 4242 4242 4242, any future date, and any 3 numbers for the security code.
+            </p>
+          </div>
+        )}
+
+        {status === 'active' && (
+          <div className="mt-5 flex flex-wrap items-center gap-3">
+            {verifiedSession?.receipt_url && (
+              <a href={verifiedSession.receipt_url} target="_blank" rel="noreferrer" className={btn.secondary}>
+                See your receipt
+              </a>
+            )}
+            <button onClick={handleStopFeatured} disabled={stopping} className={btn.danger}>
+              {stopping ? 'Stopping…' : 'Stop being featured'}
+            </button>
+          </div>
+        )}
+      </div>
+
+      <section className={`mt-6 ${card}`}>
+        <h3 className={text.sectionTitle}>Your payments to be featured</h3>
+        {history.length === 0 ? (
+          <p className={`mt-4 ${empty}`}>No payments yet. They will show here after you pay.</p>
+        ) : (
+          <ul className="mt-4 overflow-hidden rounded-3xl border border-hairline bg-white/70">
+            {history.map((h, i) => {
+              const meta = SESSION_STATUS[h.status] ?? { label: h.status, kind: 'neutral' };
+              return (
+                <li
+                  key={h.id}
+                  style={{ '--i': i }}
+                  className={`aeye-rise flex min-h-14 flex-wrap items-center justify-between gap-3 border-t border-separator px-4 py-3 first:border-t-0 ${rowBar(meta.kind)}`}
+                >
+                  <div>
+                    <p className={`tabular-nums ${text.headline}`}>₱{h.amount ?? FEATURED_LISTING_FEE}</p>
+                    <p className={text.caption}>{h.created_at ? formatTimestamp(h.created_at) : ''}</p>
+                  </div>
+                  <div className="flex items-center gap-3">
+                    {h.receipt_url && (
+                      <a href={h.receipt_url} target="_blank" rel="noreferrer" className="font-sans text-sm font-semibold text-primary underline">
+                        See receipt
+                      </a>
+                    )}
+                    <span className={badge(meta.kind)}>{meta.label}</span>
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </section>
+    </div>
   );
 }

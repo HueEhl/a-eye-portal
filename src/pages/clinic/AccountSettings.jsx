@@ -1,5 +1,7 @@
 import { useState } from 'react';
-import { btn, input, label, card } from '../../components/ui';
+import { banner, btn, input, label, card, text } from '../../components/ui';
+import PageTitle from '../../components/PageTitle';
+import { useToast } from '../../components/toastContext';
 import {
   updatePassword,
   reauthenticateWithCredential,
@@ -18,6 +20,7 @@ export default function AccountSettings() {
   const [passwordSaving, setPasswordSaving] = useState(false);
   const [passwordSaved, setPasswordSaved] = useState(false);
   const [passwordError, setPasswordError] = useState('');
+  const showToast = useToast();
 
   async function handleChangePassword(e) {
     e.preventDefault();
@@ -43,6 +46,7 @@ export default function AccountSettings() {
       await updatePassword(currentUser, newPassword);
 
       setPasswordSaved(true);
+      showToast('Password changed');
       setCurrentPassword('');
       setNewPassword('');
       setConfirmPassword('');
@@ -60,57 +64,50 @@ export default function AccountSettings() {
   }
 
   return (
-    <section className={card}>
-      <h3 className="font-display text-lg text-ink-900">My account</h3>
-      <p className="mt-1 font-sans text-sm text-slate-600">
-        You're logged in as <strong>{currentUser?.email}</strong>.
-      </p>
+    <div>
+      <PageTitle title="My account" description={<>You're logged in as <strong className="font-semibold text-ink">{currentUser?.email}</strong>.</>} />
 
-      <div className="mt-5">
-        <form onSubmit={handleChangePassword} className="space-y-3 rounded-lg border border-paper-300 p-4">
-          <p className="font-sans text-xs font-semibold uppercase tracking-wide text-slate-600">
-            Change password
-          </p>
-          <div>
-            <label htmlFor="currentPassword" className={label}>Current password</label>
-            <input
-              id="currentPassword"
-              type="password"
-              autoComplete="current-password"
-              value={currentPassword}
-              onChange={(e) => setCurrentPassword(e.target.value)}
-              className={`${input} mt-1`}
-            />
-          </div>
-          <div>
-            <label htmlFor="newPassword" className={label}>New password</label>
-            <input
-              id="newPassword"
-              type="password"
-              autoComplete="new-password"
-              value={newPassword}
-              onChange={(e) => setNewPassword(e.target.value)}
-              className={`${input} mt-1`}
-            />
-            <PasswordChecklist password={newPassword} />
-          </div>
-          <div>
-            <label htmlFor="confirmPassword" className={label}>Type the new password again</label>
-            <input
-              id="confirmPassword"
-              type="password"
-              autoComplete="new-password"
-              value={confirmPassword}
-              onChange={(e) => setConfirmPassword(e.target.value)}
-              className={`${input} mt-1`}
-            />
-          </div>
-          {passwordError && <p role="alert" className="font-sans text-xs text-rust-600">{passwordError}</p>}
-          <button type="submit" disabled={passwordSaving} className={btn.primary}>
-            {passwordSaved ? 'Saved!' : passwordSaving ? 'Saving…' : 'Change password'}
-          </button>
-        </form>
-      </div>
-    </section>
+      <form onSubmit={handleChangePassword} className={`max-w-xl space-y-5 ${card}`}>
+        <h3 className={text.sectionTitle}>Change password</h3>
+        <div>
+          <label htmlFor="currentPassword" className={label}>Current password</label>
+          <input
+            id="currentPassword"
+            type="password"
+            autoComplete="current-password"
+            value={currentPassword}
+            onChange={(e) => setCurrentPassword(e.target.value)}
+            className={input}
+          />
+        </div>
+        <div>
+          <label htmlFor="newPassword" className={label}>New password</label>
+          <input
+            id="newPassword"
+            type="password"
+            autoComplete="new-password"
+            value={newPassword}
+            onChange={(e) => setNewPassword(e.target.value)}
+            className={input}
+          />
+          <PasswordChecklist password={newPassword} />
+        </div>
+        <div>
+          <label htmlFor="confirmPassword" className={label}>Type the new password again</label>
+          <input
+            id="confirmPassword"
+            type="password"
+            autoComplete="new-password"
+            value={confirmPassword}
+            onChange={(e) => setConfirmPassword(e.target.value)}
+            className={input}
+          />
+        </div>
+        {passwordError && <p role="alert" className={banner.error}>{passwordError}</p>}
+        <button type="submit" disabled={passwordSaving} className={btn.primary}>
+          {passwordSaved ? 'Saved!' : passwordSaving ? 'Saving…' : 'Change password'}
+        </button>
+      </form>
+    </div>
   );
 }

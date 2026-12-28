@@ -2,7 +2,11 @@ import { useState } from 'react';
 import { collection, addDoc, serverTimestamp } from 'firebase/firestore';
 import { db } from '../../firebase';
 import { useAuth } from '../../context/AuthContext';
-import { btn, card } from '../../components/ui';
+import { banner, btn, card, input, label, text, tile } from '../../components/ui';
+import PageTitle from '../../components/PageTitle';
+import { useToast } from '../../components/toastContext';
+
+const RATING_WORDS = ['', 'Poor', 'Fair', 'Good', 'Very good', 'Excellent'];
 
 export default function ClinicFeedback() {
   const { currentUser } = useAuth();
@@ -13,6 +17,7 @@ export default function ClinicFeedback() {
   const [submitting, setSubmitting] = useState(false);
   const [submitted, setSubmitted] = useState(false);
   const [error, setError] = useState('');
+  const showToast = useToast();
 
   async function handleSubmit(e) {
     e.preventDefault();
@@ -40,6 +45,7 @@ export default function ClinicFeedback() {
       setMessage('');
       setRating(0);
       setSubmitted(true);
+      showToast('Feedback sent. Thank you!');
       setTimeout(() => setSubmitted(false), 2500);
     } catch (err) {
       console.error(err);
@@ -49,67 +55,68 @@ export default function ClinicFeedback() {
     }
   }
 
-  return (
-    <section className={card}>
-      <h3 className="font-display text-lg text-ink-900">Send feedback</h3>
-      <p className="mt-1 font-sans text-sm text-slate-600">
-        Tell us what you think of this website: problems you found, ideas, or anything else.
-      </p>
+  const shown = hover || rating;
 
-      <form onSubmit={handleSubmit} className="mt-5 space-y-3">
-        <div>
-          <p id="rating-label" className="font-sans text-xs font-medium text-ink-900">Your rating</p>
-          <div
-            role="radiogroup"
-            aria-labelledby="rating-label"
-            className="mt-1 flex items-center gap-1"
-            onMouseLeave={() => setHover(0)}
-          >
-            {[1, 2, 3, 4, 5].map((n) => {
-              const filled = n <= (hover || rating);
-              return (
-                <button
-                  key={n}
-                  type="button"
-                  role="radio"
-                  aria-checked={rating === n}
-                  aria-label={`${n} star${n > 1 ? 's' : ''}`}
-                  onClick={() => setRating(n)}
-                  onMouseEnter={() => setHover(n)}
-                  className={`text-3xl leading-none transition-colors ${
-                    filled ? 'text-amber-500' : 'text-paper-300 hover:text-amber-300'
-                  }`}
-                >
-                  ★
-                </button>
-              );
-            })}
-            {rating > 0 && (
-              <span className="ml-2 font-sans text-sm text-slate-600">{rating} of 5</span>
-            )}
+  return (
+    <div>
+      <PageTitle
+        title="Send feedback"
+        description="Tell us what you think of this website: problems you found, ideas, or anything else."
+      />
+
+      <form onSubmit={handleSubmit} className="space-y-6">
+        <div className={tile.lilac}>
+          <p id="rating-label" className={`text-lilac-text ${text.tileTitle}`}>How would you rate this website?</p>
+          <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-2">
+            <div role="radiogroup" aria-labelledby="rating-label" className="flex items-center" onMouseLeave={() => setHover(0)}>
+              {[1, 2, 3, 4, 5].map((n) => {
+                const filled = n <= shown;
+                return (
+                  <button
+                    key={n}
+                    type="button"
+                    role="radio"
+                    aria-checked={rating === n}
+                    aria-label={`${n} star${n > 1 ? 's' : ''}, ${RATING_WORDS[n]}`}
+                    onClick={() => setRating(n)}
+                    onMouseEnter={() => setHover(n)}
+                    className={`flex size-11 items-center justify-center rounded-full text-[2rem] leading-none transition-colors focus:outline-none focus-visible:ring-[3px] focus-visible:ring-primary/45 ${
+                      filled ? 'text-star' : 'text-lilac/40 hover:text-star/60'
+                    }`}
+                  >
+                    <span key={rating === n ? `on-${rating}` : 'off'} className={rating === n ? 'aeye-badge-pop inline-block' : 'inline-block'}>
+                      ★
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+            <span className="min-w-24 font-sans text-base font-semibold text-lilac-text" aria-live="polite">
+              {shown > 0 ? RATING_WORDS[shown] : 'Pick 1 to 5 stars'}
+            </span>
           </div>
         </div>
 
-        <textarea
-          value={message}
-          onChange={(e) => setMessage(e.target.value)}
-          rows={4}
-          placeholder="What's on your mind?"
-          className="w-full rounded-lg border border-paper-300 bg-white px-3.5 py-2.5 font-sans text-sm text-ink-900 outline-none focus:border-ink-500 focus:ring-2 focus:ring-ink-500/20"
-        />
+        <section className={card}>
+          <label htmlFor="feedbackMessage" className={label}>Your message</label>
+          <textarea
+            id="feedbackMessage"
+            value={message}
+            onChange={(e) => setMessage(e.target.value)}
+            rows={5}
+            placeholder="What's on your mind?"
+            className={input}
+          />
 
-        {error && (
-          <p role="alert" className="font-sans text-sm text-rust-600">{error}</p>
-        )}
+          {error && (
+            <p role="alert" className={`mt-4 ${banner.error}`}>{error}</p>
+          )}
 
-        <button
-          type="submit"
-          disabled={submitting}
-          className={btn.primary}
-        >
-          {submitted ? 'Sent — thank you!' : submitting ? 'Sending…' : 'Send feedback'}
-        </button>
+          <button type="submit" disabled={submitting} className={`${btn.primary} mt-5`}>
+            {submitted ? 'Sent, thank you!' : submitting ? 'Sending…' : 'Send feedback'}
+          </button>
+        </section>
       </form>
-    </section>
+    </div>
   );
 }
