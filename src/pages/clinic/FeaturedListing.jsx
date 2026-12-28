@@ -196,7 +196,7 @@ export default function FeaturedListing() {
             We got your payment. Checking it now…
           </p>
         )}
-        {searchParams.get('cancelled') && status === 'none' && (
+        {(searchParams.get('canceled') || searchParams.get('cancelled')) && status === 'none' && (
           <p role="status" className={banner.info}>
             You cancelled the payment. You were not charged.
           </p>

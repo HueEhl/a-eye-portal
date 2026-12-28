@@ -251,7 +251,7 @@ export default function Billing() {
             We got your payment. It will show as paid after an A-Eye admin checks it.
           </p>
         )}
-        {searchParams.get('cancelled') && (
+        {(searchParams.get('canceled') || searchParams.get('cancelled')) && (
           <p role="status" className={banner.info}>
             You cancelled the payment. You were not charged.
           </p>
