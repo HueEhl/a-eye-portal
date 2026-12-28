@@ -136,7 +136,7 @@ export default function ClinicProfile() {
     const yearsText = draft.clin_yearsOperating.trim();
     const years = yearsText === '' ? null : Number(yearsText);
     if (years !== null && (!Number.isInteger(years) || years < 0 || years > 200)) {
-      setError('Years of operation must be a whole number.');
+      setError('Years open must be a whole number, like 5.');
       return;
     }
 
@@ -146,7 +146,7 @@ export default function ClinicProfile() {
       return day && (!day.open || !day.close || day.open >= day.close);
     });
     if (badDay) {
-      setError(`Check ${badDay.label}: the closing time must be later than the opening time.`);
+      setError(`Please check ${badDay.label}: the closing time must be later than the opening time.`);
       return;
     }
 
@@ -174,7 +174,7 @@ export default function ClinicProfile() {
       setTimeout(() => setSaved(false), 1500);
     } catch (err) {
       console.error(err);
-      setError('Could not save your changes. Try again.');
+      setError('We couldn’t save your changes. Please try again.');
     } finally {
       setSaving(false);
     }
@@ -202,7 +202,7 @@ export default function ClinicProfile() {
     <section className={card}>
       <h3 className="font-display text-lg text-ink-900">Clinic profile</h3>
       <p className="mt-1 font-sans text-sm text-slate-600">
-        This is what patients and the administrator see for your clinic.
+        Patients and A-Eye admins see these details about your clinic.
       </p>
 
       <form id="profile-form" onSubmit={handleSave} className="mt-5 space-y-4">
@@ -237,7 +237,7 @@ export default function ClinicProfile() {
             />
           </div>
           <div>
-            <label className="block font-sans text-xs font-medium text-ink-900">Email (also your sign-in email)</label>
+            <label className="block font-sans text-xs font-medium text-ink-900">Email (you also use this to log in)</label>
             <input
               type="email"
               value={draft.clin_contactEmail}
@@ -246,7 +246,7 @@ export default function ClinicProfile() {
               className="mt-1 w-full cursor-not-allowed rounded-lg border border-paper-300 bg-paper-100 px-3 py-2 font-sans text-sm text-slate-600 outline-none"
             />
             <p id="email-note" className="mt-1 font-sans text-xs text-slate-400">
-              To change it, contact your A-Eye administrator.
+              To change it, please contact A-Eye.
             </p>
           </div>
         </div>
@@ -260,15 +260,15 @@ export default function ClinicProfile() {
     <section className={card}>
       <h3 className="font-display text-lg text-ink-900">Clinic information</h3>
       <p className="mt-1 font-sans text-sm text-slate-600">
-        Shown to patients in the A-Eye app. Saved with the Save changes button below.
+        Patients see this in the A-Eye app. Click Save changes at the bottom to save it.
       </p>
 
       <div className="mt-5 space-y-4">
         <div>
-          <label className="block font-sans text-xs font-medium text-ink-900">Operating hours</label>
+          <label className="block font-sans text-xs font-medium text-ink-900">Opening hours</label>
           {!hasSchedule && legacyHours && (
             <p className="mt-1 font-sans text-xs text-slate-400">
-              Currently shown to patients: “{legacyHours}”. Set your days below to replace it.
+              Patients now see: “{legacyHours}”. Set your days below to replace it.
             </p>
           )}
           <div className="mt-2 space-y-2">
@@ -315,7 +315,7 @@ export default function ClinicProfile() {
               onClick={copyFirstOpenDayToAll}
               className={btn.secondary}
             >
-              Copy first open day's hours to all open days
+              Use the first day's hours for all open days
             </button>
             <span className="font-sans text-xs text-slate-600">
               {summarizeSchedule(draft.clin_operatingSchedule) || 'No open days set'}
@@ -325,7 +325,7 @@ export default function ClinicProfile() {
 
         <div className="grid gap-4 sm:grid-cols-2">
           <div>
-            <label className="block font-sans text-xs font-medium text-ink-900">Years of operation</label>
+            <label className="block font-sans text-xs font-medium text-ink-900">Years open</label>
             <input
               type="number"
               min="0"
@@ -361,7 +361,7 @@ export default function ClinicProfile() {
       {error ? (
         <p role="alert" className="font-sans text-sm text-rust-600">{error}</p>
       ) : (
-        <p className="font-sans text-xs text-slate-400">Saves both the profile and the clinic information.</p>
+        <p className="font-sans text-xs text-slate-400">Saves everything on this page.</p>
       )}
     </div>
     </div>

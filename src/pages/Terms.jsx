@@ -1,123 +1,123 @@
 import { Link } from 'react-router-dom';
 
 const CONTACT_EMAIL = 'lauronu.l.03@gmail.com';
-const TERMS_VERSION = '1.0';
-const LAST_UPDATED = 'November 11, 2026';
+const TERMS_VERSION = '1.1';
+const LAST_UPDATED = 'December 28, 2026';
 
 const SECTIONS = [
   {
-    title: '1. About A-Eye and these Terms',
+    title: '1. What A-Eye is',
     body: [
-      "A-Eye is an AI-assisted eye screening mobile app. It helps patients check for signs of mature cataract, conjunctivitis, and scleral icterus, and refers them to partner clinics. This web portal lets partner clinics manage their listing, appointments, and billing. A-Eye administrators review each clinic's application before it can join.",
-      "These Terms apply to every clinic that applies to join A-Eye or uses the portal. By applying to join, or by signing in, your clinic agrees to them.",
+      "A-Eye is a phone app that uses AI to check a person's eyes for signs of three conditions: mature cataract (cloudy lens), conjunctivitis (sore eyes), and scleral icterus (yellowing of the white part of the eye). It then helps them book a visit at a partner clinic. This website is where partner clinics manage their clinic page, appointments, and payments. A-Eye admins check each clinic before it can join.",
+      "These rules apply to every clinic that applies to A-Eye or uses this website. When your clinic applies or logs in, it agrees to these rules.",
     ],
   },
   {
-    title: '2. Eligibility and submitted documents (clinics)',
+    title: '2. Who can join, and the documents you send',
     points: [
-      "Your clinic must be a legitimate, lawfully operating clinic in the Philippines.",
-      "You must submit a current Business Permit. A DOH License to Operate is required only if it applies to your facility.",
-      "Documents must be genuine, clear, and current. Submitting false or altered documents is grounds for rejection or removal.",
-      "Approval is decided by A-Eye administrators after reviewing your documents. Approval is not guaranteed.",
-      "Your documents are visible only to A-Eye administrators and to your own clinic. Please replace any document that expires or was wrong.",
+      "Your clinic must be a real clinic that is legally allowed to operate in the Philippines.",
+      "You must send your current Business Permit. Send a DOH License to Operate too, but only if your clinic needs one.",
+      "Your documents must be real, clear, and not expired. If you send fake or edited documents, we can turn down your application or remove your clinic.",
+      "A-Eye admins decide whether to approve your clinic after checking your documents. Approval is not guaranteed.",
+      "Only A-Eye admins and your own clinic can see your documents. If a document expires or was wrong, please upload a new one.",
     ],
   },
   {
-    title: '3. Accounts and security',
+    title: '3. Your account and keeping it safe',
     points: [
-      "An administrator creates your login. You must change the temporary password the first time you sign in.",
-      "Keep your login details confidential and do not share them. You are responsible for all activity under your account.",
-      "Tell the administrator immediately if you suspect your account was used without your permission.",
-      "A-Eye uses secure sign-in and access rules so that each clinic can see only its own information. No system is completely secure, and we cannot promise absolute security.",
-      "Administrators may deactivate any account that breaches these Terms.",
+      "An A-Eye admin makes your account. The first time you log in, you must change the temporary password.",
+      "Keep your password private and don't share it. You are responsible for everything done with your account.",
+      "If you think someone used your account without permission, tell A-Eye right away.",
+      "A-Eye is built so that each clinic can see only its own information. Still, no system is 100% safe, so we can't promise that nothing will ever go wrong.",
+      "A-Eye admins can suspend any account that breaks these rules.",
     ],
   },
   {
-    title: '4. Availability and appointments (clinics)',
+    title: '4. Open dates and appointments',
     points: [
-      "Publish your open dates and slot counts accurately and keep them up to date. Remove dates you cannot serve.",
-      "Patients book walk-in appointments on the dates you publish, with no separate confirmation step. Please honor those bookings. Slot counts are a planning aid.",
-      "Mark appointment outcomes (completed or no-show) truthfully and promptly. Fees are based on appointments marked completed, so marking an appointment completed when it did not happen is a breach of these Terms.",
+      "Post your open dates and how many patients you can take each day, and keep them correct. Remove any date you can't take patients.",
+      "Patients book a walk-in visit on the dates you post. There is no extra step to confirm the booking, so please accept those patients. The number of spots is only there to help you plan.",
+      "After each visit, mark honestly and quickly whether the patient came or did not come. Fees are based on visits marked as done, so marking a visit as done when it did not happen breaks these rules.",
     ],
   },
   {
-    title: '5. Fees and how they accumulate',
+    title: '5. Fees',
     points: [
-      "A-Eye charges a commission of PHP 50 for each appointment you mark as completed. Cancelled, no-show, and still-booked appointments are not charged.",
-      "Commission accumulates on your Billing page as unpaid until you pay it. Paying only part of an appointment is not possible.",
-      "Commission for each appointment is due within 7 days of the appointment being marked completed. Your Billing page shows the due date for each unpaid appointment.",
-      "A featured listing is optional and costs a flat PHP 300. It becomes active after you pay and an administrator verifies the payment.",
-      "Patients are not charged by A-Eye.",
-      "If fees change, we will announce it in advance. A change does not affect appointments already completed and billed.",
+      "A-Eye charges a fee of PHP 50 for each visit you mark as done. Cancelled visits, patients who did not come, and visits that haven't happened yet are free.",
+      "Fees add up on your Payments page until you pay them. You pay the full fee for each visit; you can't pay only part of one.",
+      "You must pay the fee for each visit within 7 days of marking it as done. Your Payments page shows the due date of each unpaid visit.",
+      "Being featured is optional and costs PHP 300, paid once. It starts after you pay and an A-Eye admin checks your payment.",
+      "A-Eye does not charge patients anything.",
+      "If our fees change, we will tell you ahead of time. A change won't affect visits that were already done and billed.",
     ],
   },
   {
-    title: '6. Payment methods and verification',
+    title: '6. How you pay, and how we check payments',
     points: [
-      "You pay by card through Stripe on the Billing page. The system works out the amount from your completed, unpaid appointments.",
-      "After you pay, the payment shows as awaiting verification. An administrator checks it against the receipt and then records it as paid. Your receipt link stays available on the Billing page.",
-      "Administrators may also record a payment made outside the system.",
-      "If you believe an amount is wrong, contact the administrator before paying.",
-      "Demonstration notice: in the current capstone version, Stripe runs in test mode. No real money is charged or collected, and you should not enter real card details.",
+      "You pay by card through Stripe, on the Payments page. The website adds up the fees for your done, unpaid visits for you.",
+      "After you pay, your payment shows as waiting to be checked. An A-Eye admin checks it against the receipt, then marks it as paid. You can still open your receipt from the Payments page.",
+      "A-Eye admins can also record a payment you made another way.",
+      "If you think an amount is wrong, contact A-Eye before you pay.",
+      "Please note: this is a school capstone project, and Stripe is in test mode. No real money is charged or collected. Do not type in real card details.",
     ],
   },
   {
-    title: '7. Privacy and data protection',
+    title: '7. Your privacy',
     body: [
-      "A-Eye handles personal data in line with the Data Privacy Act of 2012 (Republic Act No. 10173).",
+      "A-Eye handles personal information following the Data Privacy Act of 2012 (Republic Act No. 10173).",
     ],
     points: [
-      "What we collect from clinics: clinic name, address, contact details, login email, submitted documents, availability, appointments, and billing and payment records.",
-      "Card details are handled by Stripe. A-Eye does not see or store your card number.",
-      "We use this information to review applications, run the service, and handle billing. We do not sell it. We share it only with the providers needed to run A-Eye, such as cloud database, hosting, image storage, and payment services.",
-      "We keep clinic records while your account is active and for as long as needed for our records and legal obligations.",
-      "You may ask to see, correct, or delete your information by contacting us. Some records, such as payment history, may need to be kept.",
-      "Clinics can see a patient's booking details and the linked screening result only for patients who booked with that clinic. Administrators see only combined statistics, not individual patient identities or scan photos.",
+      "What we keep about clinics: clinic name, address, contact details, login email, the documents you send, your open dates, appointments, and payment records.",
+      "Your card details are handled by Stripe. A-Eye never sees or keeps your card number.",
+      "We use this information to check applications, run A-Eye, and handle payments. We never sell it. We share it only with the services A-Eye needs to run, like our database, website hosting, picture storage, and payment services.",
+      "We keep clinic records while your account is open, and for as long as we need them for our records or by law.",
+      "You can ask us to show, fix, or delete your information. Some records, like payment history, may need to be kept.",
+      "A clinic can see a patient's booking and eye check result only if that patient booked with that clinic. A-Eye admins see only overall totals. They never see who the patients are or their eye photos.",
     ],
   },
   {
-    title: '8. Patient information and AI results (clinics)',
+    title: '8. Patient information and AI results',
     points: [
-      "Use patient information and screening results only to care for that patient. Keep them confidential, and do not share, sell, or use them for marketing.",
-      "A-Eye's screening result is a preliminary aid and not a diagnosis. You must make your own professional assessment, and you must not present an A-Eye result to a patient as a final diagnosis.",
+      "Use a patient's information and eye check result only to care for that patient. Keep it private. Don't share it, sell it, or use it for ads.",
+      "An A-Eye result is only a first check, not a diagnosis. Your clinic must examine the patient and decide for itself. Never tell a patient that an A-Eye result is their final diagnosis.",
     ],
   },
   {
-    title: '9. How A-Eye administrators handle your information',
+    title: '9. What A-Eye admins must do',
     points: [
-      "Use administrator access only for A-Eye operations. Keep your credentials secure and do not share them.",
-      "Review applications fairly and against the submitted documents. Keep those documents confidential, and do not copy or share them.",
-      "Use only the combined reports. Do not try to identify any patient, and keep any downloaded report confidential.",
-      "Check each payment against its receipt before recording it as paid.",
-      "Deactivate or delete a clinic only for a valid reason, such as false documents or a breach of these Terms.",
+      "Use admin access only for A-Eye work. Keep your password safe and don't share it.",
+      "Review every application fairly, based on the documents sent. Keep those documents private. Don't copy or share them.",
+      "Use only the overall totals. Never try to find out who a patient is, and keep any downloaded report private.",
+      "Check each payment against its receipt before marking it as paid.",
+      "Suspend or remove a clinic only for a good reason, like fake documents or breaking these rules.",
     ],
   },
   {
-    title: '10. Suspension, deactivation, and deletion',
+    title: '10. Suspending and removing clinics',
     points: [
-      "A-Eye may reject, deactivate, or delete a clinic for false documents, misuse, falsely completed appointments, or any other breach of these Terms.",
-      "A deactivated clinic cannot sign in or receive new bookings.",
-      "Deleting a clinic permanently removes its record, its documents, and its login record. Payment records may be kept for accounting.",
-      "Unpaid fees remain due after deactivation or deletion. You may ask to leave A-Eye at any time.",
+      "A-Eye can turn down, suspend, or remove a clinic for fake documents, misuse, marking visits as done when they didn't happen, or breaking these rules in any other way.",
+      "A suspended clinic can't log in and won't get new bookings.",
+      "Removing a clinic for good deletes its records, documents, and login. Payment records may be kept for accounting.",
+      "You still have to pay any unpaid fees after your clinic is suspended or removed. You can ask to leave A-Eye at any time.",
     ],
   },
   {
-    title: '11. Service availability and liability',
+    title: '11. If something goes wrong',
     body: [
-      "A-Eye is provided as it is, as a student capstone project. The service may be interrupted or changed. To the extent allowed by law, A-Eye and its developers are not liable for clinical decisions, patient outcomes, missed appointments, or losses caused by outages or errors.",
+      "A-Eye is a student capstone project and is offered as it is. It may stop working for a while or change. As far as the law allows, A-Eye and its makers are not responsible for medical decisions, how a patient's health turns out, missed appointments, or losses caused by the website being down or making a mistake.",
     ],
   },
   {
-    title: '12. Changes to these Terms',
+    title: '12. Changes to these rules',
     body: [
-      "We may update these Terms. The version number and date at the top will change, and we will notify clinics in the portal about important changes. Continuing to use the portal means you accept the updated Terms.",
+      "We may update these rules. When we do, the version number and date at the top will change, and we will tell clinics about big changes in the website. If you keep using the website, you accept the new rules.",
     ],
   },
   {
-    title: '13. Governing law and contact',
+    title: '13. Which laws apply, and how to reach us',
     body: [
-      "These Terms are governed by the laws of the Republic of the Philippines.",
-      `Questions, data requests, or concerns: ${CONTACT_EMAIL}`,
+      "These rules follow the laws of the Republic of the Philippines.",
+      `For questions, requests about your information, or concerns, email: ${CONTACT_EMAIL}`,
     ],
   },
 ];
@@ -130,7 +130,7 @@ export default function Terms({ standalone = false }) {
         Version {TERMS_VERSION} · Last updated {LAST_UPDATED}
       </p>
       <p className="mt-3 font-sans text-sm text-slate-600">
-        Please read these terms carefully. They apply to clinics that apply to join or use the A-Eye web portal.
+        Please read these rules carefully. They apply to every clinic that applies to A-Eye or uses this website.
       </p>
 
       <div className="mt-6 space-y-6">
@@ -162,7 +162,7 @@ export default function Terms({ standalone = false }) {
       <div className="mx-auto max-w-3xl">
         {content}
         <Link to="/clinic-signup" className="mt-6 inline-block font-sans text-sm font-semibold text-ink-900 underline">
-          Back to application
+          Back to the application form
         </Link>
       </div>
     </div>

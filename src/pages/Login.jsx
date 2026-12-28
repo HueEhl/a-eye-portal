@@ -7,15 +7,15 @@ import { auth, db } from '../firebase';
 function friendlyAuthError(code) {
   switch (code) {
     case 'auth/invalid-email':
-      return 'That email address doesn’t look right.';
+      return 'That email address doesn’t look right. Please check it.';
     case 'auth/user-not-found':
     case 'auth/invalid-credential':
     case 'auth/wrong-password':
       return 'Email or password is incorrect.';
     case 'auth/too-many-requests':
-      return 'Too many attempts. Please wait a moment and try again.';
+      return 'Too many tries. Please wait a few minutes, then try again.';
     default:
-      return 'Something went wrong signing you in. Please try again.';
+      return 'We couldn’t log you in. Please try again.';
   }
 }
 
@@ -42,7 +42,7 @@ export default function Login() {
       const userDocSnap = await getDoc(userDocRef);
 
       if (!userDocSnap.exists()) {
-        setError('We found your login, but no profile is set up for this account yet. Contact your administrator.');
+        setError('This account isn’t fully set up yet. Please contact A-Eye.');
         setSubmitting(false);
         return;
       }
@@ -54,7 +54,7 @@ export default function Login() {
       } else if (role === 'admin') {
         navigate('/admin', { replace: true });
       } else {
-        setError('Your account doesn’t have clinic or admin access assigned yet. Contact your administrator.');
+        setError('This account can’t use the clinic or admin portal yet. Please contact A-Eye.');
       }
     } catch (err) {
       console.error(err);
@@ -89,16 +89,16 @@ export default function Login() {
             A-Eye
           </h1>
           <p className="mt-6 max-w-xs font-sans text-sm leading-relaxed text-paper-200/80">
-            The referral bridge between an eye screening and the clinic that
-            follows up on it.
+            Helps people who used the A-Eye app get checked by a nearby
+            eye clinic.
           </p>
         </div>
 
         <div className="relative hidden md:block">
           <p className="font-sans text-xs leading-relaxed text-paper-200/60 max-w-xs">
-            Clinics manage availability and mark appointment outcomes.
-            Admins review clinic enrollment and aggregated reporting only —
-            individual screening results stay private to the user.
+            Clinics set their open dates and mark which patients came.
+            Admins review clinic applications and see overall totals only.
+            A person's eye check results are never shown here.
           </p>
         </div>
       </div>
@@ -106,9 +106,9 @@ export default function Login() {
       {/*  */}
       <div className="flex flex-1 items-center justify-center px-6 py-12 md:px-12">
         <div className="w-full max-w-sm">
-          <h2 className="font-display text-2xl text-ink-900">Sign in</h2>
+          <h2 className="font-display text-2xl text-ink-900">Log in</h2>
           <p className="mt-2 font-sans text-sm text-slate-600">
-            Sign in with your clinic or admin email and password.
+            Use the email and password for your clinic or admin account.
           </p>
 
           {redirectReason && (
@@ -175,7 +175,7 @@ export default function Login() {
               disabled={submitting}
               className="w-full rounded-lg bg-ink-900 px-4 py-2.5 font-sans text-sm font-semibold text-paper-100 transition hover:bg-ink-700 focus:outline-none focus:ring-2 focus:ring-ink-500/40 disabled:cursor-not-allowed disabled:opacity-60"
             >
-              {submitting ? 'Signing in…' : 'Sign in'}
+              {submitting ? 'Logging in…' : 'Log in'}
             </button>
           </form>
 
@@ -187,14 +187,13 @@ export default function Login() {
               </Link>
             </p>
             <p className="mt-1 font-sans text-xs text-slate-600">
-              Once an administrator approves your application, you'll get an
-              email with a link to set your password.
+              Once A-Eye approves your clinic, we'll email you a link to
+              set your password.
             </p>
           </div>
 
           <p className="mt-4 font-sans text-xs text-slate-400">
-            Trouble signing in? Use "Forgot password?" above, or contact your
-            A-Eye administrator.
+            Can't log in? Click "Forgot password?" above, or contact A-Eye.
           </p>
         </div>
       </div>

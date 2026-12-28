@@ -10,7 +10,7 @@ export default function PaymentInsights({ payments, clinics, onClose }) {
   clinics.forEach((c) => {
     nameById[c.id] = c.clin_name;
   });
-  const nameOf = (id) => nameById[id] ?? 'Removed or inactive clinic';
+  const nameOf = (id) => nameById[id] ?? 'Removed or suspended clinic';
 
   const monthTotals = {};
   months.forEach((m) => {
@@ -45,7 +45,7 @@ export default function PaymentInsights({ payments, clinics, onClose }) {
   const maxMonth = Math.max(1, ...months.map((m) => monthTotals[m.key]));
 
   function handleDownload() {
-    const rows = [['Clinic', 'Month', 'Appointments paid', 'Amount (PHP)']];
+    const rows = [['Clinic', 'Month', 'Visits paid', 'Amount (PHP)']];
     clinicRows.forEach((c) => {
       months.forEach((m) => {
         const cell = c.byMonth[m.key];
@@ -53,14 +53,14 @@ export default function PaymentInsights({ payments, clinics, onClose }) {
       });
     });
     rows.push(['Total', '', clinicRows.reduce((s, c) => s + c.count, 0), total]);
-    downloadCsv('aeye-commission-last-12-months.csv', rows);
+    downloadCsv('aeye-fees-last-12-months.csv', rows);
   }
 
   return (
     <div className="mt-5 rounded-lg border border-paper-300 p-4">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <p className="font-display text-base text-ink-900">Commission collected, last 12 months</p>
+          <p className="font-display text-base text-ink-900">Fees collected in the last 12 months</p>
           <p className="font-sans text-xs text-slate-600">
             Verified payments only, by clinic. Total: ₱{total}
           </p>
@@ -82,7 +82,7 @@ export default function PaymentInsights({ payments, clinics, onClose }) {
       </div>
 
       <p className="mt-4 font-sans text-xs font-semibold uppercase tracking-wide text-slate-600">
-        Collected per month (₱)
+        Fees collected each month (₱)
       </p>
       <div className="mt-3 flex h-36 items-end gap-1.5">
         {months.map((m) => (
@@ -100,13 +100,13 @@ export default function PaymentInsights({ payments, clinics, onClose }) {
 
       <div className="mt-5 overflow-x-auto">
         {clinicRows.length === 0 ? (
-          <p className="font-sans text-sm text-slate-600">No verified payments in the last 12 months.</p>
+          <p className="font-sans text-sm text-slate-600">No checked payments in the last 12 months.</p>
         ) : (
           <table className="w-full min-w-[28rem] text-left font-sans text-xs text-ink-900">
             <thead>
               <tr className="border-b border-paper-300 text-slate-600">
                 <th className="py-2 pr-3 font-semibold">Clinic</th>
-                <th className="py-2 pr-3 font-semibold">Appointments paid</th>
+                <th className="py-2 pr-3 font-semibold">Visits paid</th>
                 <th className="py-2 font-semibold">Collected</th>
               </tr>
             </thead>

@@ -44,7 +44,7 @@ export default function CommissionReports() {
         ),
       (err) => {
         console.error(err);
-        setError('Could not load clinics.');
+        setError('We couldn’t load the clinics. Please refresh the page.');
       }
     );
 
@@ -55,7 +55,7 @@ export default function CommissionReports() {
       (snap) => setAllAppointments(snap.docs.map((d) => ({ id: d.id, ...d.data() }))),
       (err) => {
         console.error(err);
-        setError('Could not load appointments.');
+        setError('We couldn’t load the appointments. Please refresh the page.');
       }
     );
 
@@ -67,7 +67,7 @@ export default function CommissionReports() {
       },
       (err) => {
         console.error(err);
-        setError('Could not load payment records.');
+        setError('We couldn’t load the payments. Please refresh the page.');
         setLoading(false);
       }
     );
@@ -80,7 +80,7 @@ export default function CommissionReports() {
         ),
       (err) => {
         console.error(err);
-        setError('Could not load payments awaiting verification.');
+        setError('We couldn’t load the payments waiting to be checked. Please refresh the page.');
       }
     );
 
@@ -105,7 +105,7 @@ export default function CommissionReports() {
 
   async function handleVerify(session) {
     const ok = window.confirm(
-      `Confirm you checked this ₱${session.amount} payment (on the receipt or in your Stripe dashboard)? This records it as paid.`
+      `Did you check this ₱${session.amount} payment on the receipt or in Stripe? If yes, it will be marked as paid.`
     );
     if (!ok) return;
 
@@ -132,7 +132,7 @@ export default function CommissionReports() {
       await batch.commit();
     } catch (err) {
       console.error(err);
-      setError('Could not verify that payment. Try again.');
+      setError('We couldn’t mark that payment as paid. Please try again.');
     } finally {
       setVerifyingId(null);
     }
@@ -160,7 +160,7 @@ export default function CommissionReports() {
       }
     } catch (err) {
       console.error(err);
-      setError('Could not record that payment. Try again.');
+      setError('We couldn’t save that payment. Please try again.');
     } finally {
       setUpdatingClinId(null);
     }
@@ -169,7 +169,7 @@ export default function CommissionReports() {
   function openReminder(clinId, owed, count) {
     setReminderDrafts((prev) => ({
       ...prev,
-      [clinId]: `Please settle your ₱${owed} A-Eye commission for ${count} completed appointment${count === 1 ? '' : 's'}.`,
+      [clinId]: `Please pay your ₱${owed} in A-Eye fees for ${count} visit${count === 1 ? '' : 's'}.`,
     }));
   }
 
@@ -192,7 +192,7 @@ export default function CommissionReports() {
       closeReminder(clinId);
     } catch (err) {
       console.error(err);
-      setError('Could not send that reminder. Try again.');
+      setError('We couldn’t send that reminder. Please try again.');
     } finally {
       setSendingReminderId(null);
     }
@@ -201,8 +201,8 @@ export default function CommissionReports() {
   async function handleResolveDispute(appt, countAsCompleted) {
     const ok = window.confirm(
       countAsCompleted
-        ? 'Count this appointment as completed? The clinic will owe the commission for it.'
-        : 'Dismiss this dispute? The appointment stays a no-show.'
+        ? 'Count this as a visit where the patient came? The clinic will need to pay the fee for it.'
+        : 'Keep it as "did not come"? The clinic won’t pay a fee for it.'
     );
     if (!ok) return;
 
@@ -215,7 +215,7 @@ export default function CommissionReports() {
       });
     } catch (err) {
       console.error(err);
-      setError('Could not update that dispute. Try again.');
+      setError('We couldn’t save that. Please try again.');
     } finally {
       setResolvingId(null);
     }
@@ -285,9 +285,9 @@ export default function CommissionReports() {
 
   return (
     <section className={card}>
-      <h3 className="font-display text-lg text-ink-900">Reports</h3>
+      <h3 className="font-display text-lg text-ink-900">Fees and reports</h3>
       <p className="mt-1 font-sans text-sm text-slate-600">
-        Aggregated totals only — no individual screening, appointment, or payment records.
+        Shows overall totals only. You can't see any single patient's eye check, appointment, or payment.
       </p>
 
       {error && (
@@ -303,10 +303,10 @@ export default function CommissionReports() {
           {disputes.length > 0 && (
             <div className="mt-5 rounded-lg border border-rust-500/30 bg-rust-500/10 p-4">
               <p className="font-sans text-xs font-semibold uppercase tracking-wide text-rust-600">
-                Disputes ({disputes.length})
+                Patient says they came ({disputes.length})
               </p>
               <p className="mt-1 font-sans text-xs text-slate-600">
-                The clinic marked these as no-shows, but the patient says they attended.
+                The clinic marked these patients as "did not come", but the patients say they came.
               </p>
               <div className="mt-3 space-y-2">
                 {disputes.map((a) => {
@@ -321,17 +321,17 @@ export default function CommissionReports() {
                           {clinic?.clin_name ?? 'Clinic'}
                         </p>
                         <p className="font-sans text-xs text-slate-600">
-                          {formatDateString(a.appt_date)} · Status: {a.appt_status}
+                          {formatDateString(a.appt_date)} · Clinic marked: did not come
                         </p>
                         <p className="mt-1 break-words font-sans text-xs text-slate-600">
-                          Clinic: {[clinic?.clin_contactNum, clinic?.clin_contactEmail].filter(Boolean).join(' · ') || 'No contact on file'}
+                          Clinic: {[clinic?.clin_contactNum, clinic?.clin_contactEmail].filter(Boolean).join(' · ') || 'No contact saved'}
                         </p>
                         <p className="break-words font-sans text-xs text-slate-600">
                           Patient:{' '}
                           {!a.usr_id
-                            ? 'No contact on file'
+                            ? 'No contact saved'
                             : a.usr_id in patientEmails
-                            ? patientEmails[a.usr_id] || 'No contact on file'
+                            ? patientEmails[a.usr_id] || 'No contact saved'
                             : 'Loading…'}
                         </p>
                       </div>
@@ -341,14 +341,14 @@ export default function CommissionReports() {
                           disabled={resolvingId === a.id}
                           className={btn.approve}
                         >
-                          Count as completed
+                          Patient came
                         </button>
                         <button
                           onClick={() => handleResolveDispute(a, false)}
                           disabled={resolvingId === a.id}
                           className={btn.secondary}
                         >
-                          Dismiss
+                          Did not come
                         </button>
                       </div>
                     </div>
@@ -361,7 +361,7 @@ export default function CommissionReports() {
           {sessions.length > 0 && (
             <div className="mt-5 rounded-lg border border-amber-500/30 bg-amber-500/10 p-4">
               <p className="font-sans text-xs font-semibold uppercase tracking-wide text-amber-600">
-                Payments awaiting verification ({sessions.length})
+                Payments to check ({sessions.length})
               </p>
               <div className="mt-3 space-y-2">
                 {sessions.map((s) => {
@@ -377,10 +377,10 @@ export default function CommissionReports() {
                           {clinic?.clin_name ?? 'Clinic'} — ₱{s.amount}
                         </p>
                         <p className="font-sans text-xs text-slate-600">
-                          {count} appointment{count === 1 ? '' : 's'}
+                          {count} visit{count === 1 ? '' : 's'}
                           {s.paid_at ? ` · paid ${formatTimestamp(s.paid_at)}` : ''}
                         </p>
-                        <p className="font-sans text-xs text-slate-400">Ref: {s.id}</p>
+                        <p className="font-sans text-xs text-slate-400">Payment number: {s.id}</p>
                       </div>
                       <div className="flex items-center gap-3">
                         {s.receipt_url ? (
@@ -393,14 +393,14 @@ export default function CommissionReports() {
                             View receipt
                           </a>
                         ) : (
-                          <span className="font-sans text-xs text-slate-400">No receipt link</span>
+                          <span className="font-sans text-xs text-slate-400">No receipt</span>
                         )}
                         <button
                           onClick={() => handleVerify(s)}
                           disabled={verifyingId === s.id}
                           className={btn.approve}
                         >
-                          {verifyingId === s.id ? 'Verifying…' : 'Verify & mark as paid'}
+                          {verifyingId === s.id ? 'Saving…' : 'Checked, mark as paid'}
                         </button>
                       </div>
                     </div>
@@ -416,16 +416,16 @@ export default function CommissionReports() {
               onClick={() => setPanel(panel === 'screenings' ? null : 'screenings')}
               className="rounded-lg bg-paper-200 p-4 text-left transition hover:shadow-md"
             >
-              <p className="font-sans text-xs uppercase tracking-wide text-slate-600">Total screenings</p>
+              <p className="font-sans text-xs uppercase tracking-wide text-slate-600">Eye checks done</p>
               <p className="mt-1 font-display text-2xl text-ink-900">{totalScreenings ?? '—'}</p>
-              <p className="mt-1 font-sans text-xs text-slate-400">View details →</p>
+              <p className="mt-1 font-sans text-xs text-slate-400">See more →</p>
             </button>
             <div className="rounded-lg bg-paper-200 p-4">
-              <p className="font-sans text-xs uppercase tracking-wide text-slate-600">Completed appointments</p>
+              <p className="font-sans text-xs uppercase tracking-wide text-slate-600">Patients who came</p>
               <p className="mt-1 font-display text-2xl text-ink-900">{totalCompletedAppointments}</p>
             </div>
             <div className="rounded-lg bg-amber-500/10 p-4">
-              <p className="font-sans text-xs uppercase tracking-wide text-amber-600">Commission owed</p>
+              <p className="font-sans text-xs uppercase tracking-wide text-amber-600">Fees not paid yet</p>
               <p className="mt-1 font-display text-2xl text-ink-900">₱{totalOwed}</p>
             </div>
             <button
@@ -433,15 +433,15 @@ export default function CommissionReports() {
               onClick={() => setPanel(panel === 'payments' ? null : 'payments')}
               className="rounded-lg bg-sage-500/10 p-4 text-left transition hover:shadow-md"
             >
-              <p className="font-sans text-xs uppercase tracking-wide text-sage-600">Commission earned</p>
+              <p className="font-sans text-xs uppercase tracking-wide text-sage-600">Fees collected</p>
               <p className="mt-1 font-display text-2xl text-ink-900">₱{totalEarned}</p>
-              <p className="mt-1 font-sans text-xs text-slate-400">View details →</p>
+              <p className="mt-1 font-sans text-xs text-slate-400">See more →</p>
             </button>
             <div className="rounded-lg bg-sage-500/10 p-4">
-              <p className="font-sans text-xs uppercase tracking-wide text-sage-600">Featured listing fees</p>
+              <p className="font-sans text-xs uppercase tracking-wide text-sage-600">Featured clinic fees</p>
               <p className="mt-1 font-display text-2xl text-ink-900">₱{totalFeaturedFees}</p>
               <p className="mt-1 font-sans text-xs text-slate-400">
-                {featuredDocs.length} verified payment{featuredDocs.length === 1 ? '' : 's'}
+                {featuredDocs.length} checked payment{featuredDocs.length === 1 ? '' : 's'}
               </p>
             </div>
           </div>
@@ -453,7 +453,7 @@ export default function CommissionReports() {
 
           <div className="mt-6">
             <p className="font-sans text-xs font-semibold uppercase tracking-wide text-slate-600">
-              Per clinic
+              Each clinic
             </p>
             <div className="mt-3 space-y-2">
               {clinics.length === 0 ? (
@@ -475,7 +475,7 @@ export default function CommissionReports() {
                       <div>
                         <p className="font-sans text-sm font-semibold text-ink-900">{c.clin_name}</p>
                         <p className="font-sans text-xs text-slate-600">
-                          {completed} completed appointment{completed === 1 ? '' : 's'}
+                          {completed} patient{completed === 1 ? '' : 's'} came
                         </p>
                         {noShowRate !== null && (
                           <p
@@ -483,8 +483,8 @@ export default function CommissionReports() {
                               highNoShow ? 'font-semibold text-rust-600' : 'text-slate-600'
                             }`}
                           >
-                            No-show rate: {noShowRate}% ({noShowCount} of {pastCount} past appointment
-                            {pastCount === 1 ? '' : 's'}){highNoShow ? ' — unusually high' : ''}
+                            Did not come: {noShowRate}% ({noShowCount} of {pastCount} past appointment
+                            {pastCount === 1 ? '' : 's'}){highNoShow ? ', higher than usual' : ''}
                           </p>
                         )}
                         {c.clin_billingReminderAt && (
@@ -504,7 +504,7 @@ export default function CommissionReports() {
                           </button>
                         )}
                         <div className="text-right">
-                          <p className="font-sans text-sm font-semibold text-ink-900">₱{owed} owed</p>
+                          <p className="font-sans text-sm font-semibold text-ink-900">₱{owed} not paid yet</p>
                           <p className="font-sans text-xs text-slate-600">
                             ₱{earnedByClinic[c.id] ?? 0} collected
                           </p>
@@ -520,7 +520,7 @@ export default function CommissionReports() {
                             disabled={updatingClinId === c.id}
                             className={btn.approve}
                           >
-                            Mark as Paid
+                            Mark as paid
                           </button>
                         )}
                       </div>
@@ -532,7 +532,7 @@ export default function CommissionReports() {
                           htmlFor={`reminder-${c.id}`}
                           className="block font-sans text-xs font-medium text-ink-900"
                         >
-                          Reminder shown to the clinic
+                          Reminder the clinic will see
                         </label>
                         <textarea
                           id={`reminder-${c.id}`}

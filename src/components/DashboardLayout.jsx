@@ -23,7 +23,7 @@ export default function DashboardLayout({ portalLabel, navItems, banner = null }
           </div>
           {/* Phones only: the sidebar footer below is hidden there */}
           <button onClick={logout} title={currentUser?.email} className={`${btn.secondary} md:hidden`}>
-            Sign out
+            Log out
           </button>
         </div>
 
@@ -33,7 +33,7 @@ export default function DashboardLayout({ portalLabel, navItems, banner = null }
               <span
                 key={item.to}
                 aria-disabled="true"
-                title="Complete your profile first"
+                title="Finish your clinic profile first"
                 className={`${navItemBase} cursor-not-allowed text-slate-600 opacity-50`}
               >
                 {item.label}
@@ -62,7 +62,7 @@ export default function DashboardLayout({ portalLabel, navItems, banner = null }
             {currentUser?.email}
           </p>
           <button onClick={logout} className={`${btn.secondary} mt-2 w-full`}>
-            Sign out
+            Log out
           </button>
         </div>
       </aside>

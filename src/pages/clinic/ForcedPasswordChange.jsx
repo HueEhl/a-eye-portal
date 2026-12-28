@@ -31,19 +31,19 @@ export default function ForcedPasswordChange() {
     setError('');
 
     if (!currentPassword || !newPassword || !confirmPassword) {
-      setError('Fill in all three fields.');
+      setError('Please fill in all three boxes.');
       return;
     }
     if (!isStrongPassword(newPassword)) {
-      setError('Your new password does not meet all the requirements below it.');
+      setError('Your new password is missing something from the list below it.');
       return;
     }
     if (newPassword === currentPassword) {
-      setError('New password must be different from the temporary one.');
+      setError('Your new password can’t be the same as the temporary one.');
       return;
     }
     if (newPassword !== confirmPassword) {
-      setError('New passwords do not match.');
+      setError('The two new passwords are not the same.');
       return;
     }
 
@@ -61,8 +61,8 @@ export default function ForcedPasswordChange() {
       console.error(err);
       const message =
         err.code === 'auth/wrong-password' || err.code === 'auth/invalid-credential'
-          ? 'That temporary password is incorrect.'
-          : 'Could not update your password. Try again.';
+          ? 'That temporary password is wrong.'
+          : 'We couldn’t change your password. Please try again.';
       setError(message);
     } finally {
       setSaving(false);
@@ -72,9 +72,9 @@ export default function ForcedPasswordChange() {
   return (
     <div className="flex min-h-screen items-center justify-center bg-paper-100 px-6">
       <div className="w-full max-w-sm">
-        <h2 className="font-display text-2xl text-ink-900">Set your password</h2>
+        <h2 className="font-display text-2xl text-ink-900">Make your own password</h2>
         <p className="mt-2 font-sans text-sm text-slate-600">
-          You're signing in with a temporary password. Choose a new one before continuing.
+          You logged in with a temporary password. Please make your own password before you continue.
         </p>
 
         <form onSubmit={handleSubmit} className="mt-6 space-y-4" noValidate>
@@ -102,7 +102,7 @@ export default function ForcedPasswordChange() {
             <PasswordChecklist password={newPassword} />
           </div>
           <div>
-            <label htmlFor="confirmPassword" className="block font-sans text-sm font-medium text-ink-900">Confirm new password</label>
+            <label htmlFor="confirmPassword" className="block font-sans text-sm font-medium text-ink-900">Type the new password again</label>
             <input
               id="confirmPassword"
               type="password"
@@ -122,12 +122,12 @@ export default function ForcedPasswordChange() {
             disabled={saving}
             className="w-full rounded-lg bg-ink-900 px-4 py-2.5 font-sans text-sm font-semibold text-paper-100 transition-all duration-200 hover:bg-ink-700 hover:shadow-md active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60"
           >
-            {saving ? 'Saving…' : 'Set password and continue'}
+            {saving ? 'Saving…' : 'Save and continue'}
           </button>
         </form>
 
         <button onClick={logout} className="mt-6 font-sans text-xs text-slate-400 underline">
-          Sign out instead
+          Log out instead
         </button>
       </div>
     </div>

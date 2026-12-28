@@ -23,7 +23,7 @@ export default function FeaturedListingRequests() {
         ),
       (err) => {
         console.error(err);
-        setError('Could not load listings waiting for verification.');
+        setError('We couldn’t load the clinics waiting to be checked. Please refresh the page.');
       }
     );
 
@@ -37,7 +37,7 @@ export default function FeaturedListingRequests() {
       },
       (err) => {
         console.error(err);
-        setError('Could not load featured clinics.');
+        setError('We couldn’t load the featured clinics. Please refresh the page.');
         setLoading(false);
       }
     );
@@ -50,7 +50,7 @@ export default function FeaturedListingRequests() {
         ),
       (err) => {
         console.error(err);
-        setError('Could not load payments awaiting verification.');
+        setError('We couldn’t load the payments waiting to be checked. Please refresh the page.');
       }
     );
 
@@ -64,7 +64,7 @@ export default function FeaturedListingRequests() {
   async function handleVerify(clinic, session) {
     const amount = session.amount ?? FEATURED_LISTING_FEE;
     const ok = window.confirm(
-      `Confirm you checked this ₱${amount} featured listing payment from "${clinic.clin_name}" (on the receipt or in your Stripe dashboard)? This records it as paid and makes the listing active.`
+      `Did you check the ₱${amount} payment from "${clinic.clin_name}" on the receipt or in Stripe? If yes, it will be marked as paid and the clinic will be featured.`
     );
     if (!ok) return;
 
@@ -90,7 +90,7 @@ export default function FeaturedListingRequests() {
       await batch.commit();
     } catch (err) {
       console.error(err);
-      setError('Could not verify that payment. Try again.');
+      setError('We couldn’t mark that payment as paid. Please try again.');
     } finally {
       setUpdatingId(null);
     }
@@ -99,8 +99,8 @@ export default function FeaturedListingRequests() {
   async function handleReject(clinic, session) {
     const ok = window.confirm(
       session
-        ? `Reject the ₱${session.amount ?? FEATURED_LISTING_FEE} featured listing payment from "${clinic.clin_name}"? The listing will not go live. Refund the payment yourself in the Stripe dashboard; the portal cannot refund it.`
-        : `Reset "${clinic.clin_name}" to not featured? No payment record was found for it.`
+        ? `Don't accept the ₱${session.amount ?? FEATURED_LISTING_FEE} payment from "${clinic.clin_name}"? The clinic won't be featured. You need to give the money back yourself in Stripe; this website can't do it.`
+        : `Set "${clinic.clin_name}" back to not featured? We couldn't find a payment for it.`
     );
     if (!ok) return;
 
@@ -121,7 +121,7 @@ export default function FeaturedListingRequests() {
       await batch.commit();
     } catch (err) {
       console.error(err);
-      setError('Could not reject that payment. Try again.');
+      setError('We couldn’t save that. Please try again.');
     } finally {
       setUpdatingId(null);
     }
@@ -129,7 +129,7 @@ export default function FeaturedListingRequests() {
 
   async function handleCancelListing(clinic) {
     const ok = window.confirm(
-      `Cancel the featured listing for "${clinic.clin_name}"? It will stop appearing at the top of patient search results. To be featured again, the clinic must pay again.`
+      `Stop featuring "${clinic.clin_name}"? It will no longer show near the top for patients. To be featured again, the clinic must pay again.`
     );
     if (!ok) return;
 
@@ -142,7 +142,7 @@ export default function FeaturedListingRequests() {
       });
     } catch (err) {
       console.error(err);
-      setError('Could not cancel that featured listing.');
+      setError('We couldn’t stop featuring that clinic. Please try again.');
     } finally {
       setUpdatingId(null);
     }
@@ -156,9 +156,9 @@ export default function FeaturedListingRequests() {
 
   return (
     <section className={card}>
-      <h3 className="font-display text-lg text-ink-900">Featured listing</h3>
+      <h3 className="font-display text-lg text-ink-900">Featured clinics</h3>
       <p className="mt-1 font-sans text-sm text-slate-600">
-        Clinics pay the ₱{FEATURED_LISTING_FEE} fee by card. Check each payment, then verify it to make the listing live.
+        Clinics pay ₱{FEATURED_LISTING_FEE} by card to be featured. Check each payment, then mark it as paid so the clinic is featured.
       </p>
 
       {error && (
@@ -173,11 +173,11 @@ export default function FeaturedListingRequests() {
         <>
           <div className="mt-5">
             <p className="font-sans text-xs font-semibold uppercase tracking-wide text-slate-600">
-              Awaiting verification
+              Payments to check
             </p>
             <div className="mt-2 space-y-2">
               {awaitingRows.length === 0 ? (
-                <p className="font-sans text-sm text-slate-600">No payments waiting for verification.</p>
+                <p className="font-sans text-sm text-slate-600">No payments to check.</p>
               ) : (
                 awaitingRows.map(({ clinic: c, session }) => (
                   <div
@@ -188,8 +188,8 @@ export default function FeaturedListingRequests() {
                       <p className="font-sans text-sm font-semibold text-ink-900">{c.clin_name}</p>
                       <p className="font-sans text-xs text-slate-600">
                         {session
-                          ? `₱${session.amount ?? FEATURED_LISTING_FEE} paid by card — check the receipt, then verify`
-                          : 'No payment record found — reset it so the clinic can pay again'}
+                          ? `Paid ₱${session.amount ?? FEATURED_LISTING_FEE} by card. Check the receipt, then mark as paid.`
+                          : 'We couldn’t find a payment. Set it back so the clinic can pay again.'}
                       </p>
                     </div>
                     <div className="flex flex-wrap items-center gap-3">
@@ -209,7 +209,7 @@ export default function FeaturedListingRequests() {
                           disabled={updatingId === c.id}
                           className={btn.approve}
                         >
-                          Verify
+                          Mark as paid
                         </button>
                       )}
                       <button
@@ -217,7 +217,7 @@ export default function FeaturedListingRequests() {
                         disabled={updatingId === c.id}
                         className={btn.danger}
                       >
-                        {session ? 'Reject' : 'Reset'}
+                        {session ? 'Don’t accept' : 'Set back'}
                       </button>
                     </div>
                   </div>
@@ -228,7 +228,7 @@ export default function FeaturedListingRequests() {
 
           <div className="mt-6">
             <p className="font-sans text-xs font-semibold uppercase tracking-wide text-slate-600">
-              Currently featured
+              Featured now
             </p>
             <div className="mt-2 space-y-2">
               {active.length === 0 ? (
@@ -247,7 +247,7 @@ export default function FeaturedListingRequests() {
                         disabled={updatingId === c.id}
                         className={btn.danger}
                       >
-                        Cancel listing
+                        Stop featuring
                       </button>
                     </div>
                   </div>

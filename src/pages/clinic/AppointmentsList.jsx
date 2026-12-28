@@ -9,8 +9,8 @@ import { formatPhMobile, telHref } from '../../utils/phone';
 
 const STATUS_META = [
   { value: 'booked', label: 'Upcoming' },
-  { value: 'completed', label: 'Completed' },
-  { value: 'no-show', label: 'No-show' },
+  { value: 'completed', label: 'Came' },
+  { value: 'no-show', label: 'Did not come' },
   { value: 'cancelled', label: 'Cancelled' },
 ];
 
@@ -84,7 +84,7 @@ export default function AppointmentsList() {
       },
       (err) => {
         console.error(err);
-        setError('Could not load appointments.');
+        setError('We couldn’t load your appointments. Please refresh the page.');
         setLoading(false);
       }
     );
@@ -112,7 +112,7 @@ export default function AppointmentsList() {
   async function handleSetStatus(appointmentId, status) {
     if (status === 'no-show') {
       const ok = window.confirm(
-        'Mark this appointment as a no-show? The patient will be asked to confirm they did not attend.'
+        'Mark that this patient did not come? We will ask the patient to confirm.'
       );
       if (!ok) return;
     }
@@ -129,7 +129,7 @@ export default function AppointmentsList() {
       });
     } catch (err) {
       console.error(err);
-      setError('Could not update that appointment. Try again.');
+      setError('We couldn’t save that. Please try again.');
     } finally {
       setUpdatingId(null);
     }
@@ -305,7 +305,7 @@ export default function AppointmentsList() {
             {searchTerm
               ? `No ${labelFor(activeTab).toLowerCase()} appointments match "${search.trim()}".`
               : activeTab === 'booked'
-              ? 'No upcoming appointments. Once a patient books an open date, it shows up here.'
+              ? 'No upcoming appointments yet. When a patient books one of your open dates, it will show here.'
               : `No ${labelFor(activeTab).toLowerCase()} appointments.`}
           </p>
         ) : (
@@ -353,7 +353,7 @@ export default function AppointmentsList() {
                     // An outcome can only be marked on or after the appointment date
                     appt.appt_date && appt.appt_date > todayDateString() ? (
                       <p className="font-sans text-xs text-slate-400 sm:text-right">
-                        You can mark the outcome on {formatDateString(appt.appt_date)}.
+                        You can mark if the patient came on {formatDateString(appt.appt_date)}.
                       </p>
                     ) : (
                     <div className="flex flex-wrap gap-2">
@@ -362,14 +362,14 @@ export default function AppointmentsList() {
                         disabled={updatingId === appt.id}
                         className={btn.approve}
                       >
-                        Completed
+                        Patient came
                       </button>
                       <button
                         onClick={() => handleSetStatus(appt.id, 'no-show')}
                         disabled={updatingId === appt.id}
                         className={btn.danger}
                       >
-                        No-show
+                        Did not come
                       </button>
                     </div>
                     )
@@ -383,8 +383,8 @@ export default function AppointmentsList() {
                       {appt.appt_status === 'no-show' && appt.appt_disputed === true && (
                         <span className="font-sans text-xs text-amber-600">
                           {appt.appt_disputeResolved === true
-                            ? 'Reviewed by A-Eye: patient did not attend'
-                            : 'Patient says they attended — under review by A-Eye'}
+                            ? 'A-Eye checked: the patient did not come'
+                            : 'The patient says they came. A-Eye is checking.'}
                         </span>
                       )}
                     </div>
@@ -396,7 +396,7 @@ export default function AppointmentsList() {
                   aria-expanded={isExpanded}
                   className={`${btn.secondary} mt-3`}
                 >
-                  {isExpanded ? '▾ Hide screening result' : '▸ View screening result'}
+                  {isExpanded ? '▾ Hide eye check result' : '▸ See eye check result'}
                 </button>
 
                 {isExpanded && (
@@ -406,12 +406,12 @@ export default function AppointmentsList() {
                     )}
                     {cacheEntry === 'not-linked' && (
                       <p className="font-sans text-sm text-slate-600">
-                        No screening result is linked to this appointment yet.
+                        This appointment has no eye check result yet.
                       </p>
                     )}
                     {cacheEntry === 'error' && (
                       <p role="alert" className="font-sans text-sm text-rust-600">
-                        Could not load the screening result.
+                        We couldn’t load the eye check result. Please try again.
                       </p>
                     )}
                     {cacheEntry && typeof cacheEntry === 'object' && (
@@ -420,12 +420,12 @@ export default function AppointmentsList() {
                           <a href={cacheEntry.photoUrl} target="_blank" rel="noreferrer" className="block w-fit">
                             <img
                               src={cacheEntry.photoUrl}
-                              alt="Eye scan shared by the patient"
+                              alt="Eye photo shared by the patient"
                               className="h-40 w-auto rounded-lg border border-paper-300 object-cover transition hover:shadow-md"
                             />
                           </a>
                         ) : (
-                          <p className="font-sans text-xs text-slate-400">No photo shared</p>
+                          <p className="font-sans text-xs text-slate-400">The patient did not share a photo</p>
                         )}
                         <div className="flex flex-wrap items-center gap-2">
                           <span className="font-sans text-sm font-semibold text-ink-900">
@@ -433,7 +433,7 @@ export default function AppointmentsList() {
                           </span>
                           {cacheEntry.screening.scr_urgencyLevel && (
                             <span
-                              title={`Urgency: ${urgencyLabel(cacheEntry.screening.scr_urgencyLevel)}`}
+                              title={`How soon to visit: ${urgencyLabel(cacheEntry.screening.scr_urgencyLevel)}`}
                               className={`whitespace-nowrap rounded-full border px-2.5 py-0.5 font-sans text-xs font-semibold ${urgencyBadgeClass(cacheEntry.screening.scr_urgencyLevel)}`}
                             >
                               {urgencyLabel(cacheEntry.screening.scr_urgencyLevel)}
@@ -441,14 +441,14 @@ export default function AppointmentsList() {
                           )}
                         </div>
                         <p className="font-sans text-xs text-slate-600">
-                          Confidence: {formatConfidence(cacheEntry.screening.scr_confidence)} · Scanned {formatTimestamp(cacheEntry.screening.scr_date)}
+                          How sure the AI is: {formatConfidence(cacheEntry.screening.scr_confidence)} · Checked on {formatTimestamp(cacheEntry.screening.scr_date)}
                         </p>
                         {cacheEntry.condition?.cond_description && (
                           <p className="font-sans text-sm text-ink-900">{cacheEntry.condition.cond_description}</p>
                         )}
                         {cacheEntry.condition?.cond_recommendation && (
                           <p className="font-sans text-sm text-slate-600">
-                            <strong>Recommendation:</strong> {cacheEntry.condition.cond_recommendation}
+                            <strong>What to do:</strong> {cacheEntry.condition.cond_recommendation}
                           </p>
                         )}
                       </div>

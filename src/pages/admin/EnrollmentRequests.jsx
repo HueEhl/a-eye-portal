@@ -10,6 +10,14 @@ import { isStrongPassword } from '../../utils/password';
 import { btn, input, card, tabList, tab } from '../../components/ui';
 
 const TABS = ['pending', 'approved', 'deactivated', 'rejected', 'deleted'];
+// What each tab is called on screen (the values above are what Firestore stores)
+const TAB_LABELS = {
+  pending: 'Waiting for review',
+  approved: 'Approved',
+  deactivated: 'Suspended',
+  rejected: 'Not approved',
+  deleted: 'Removed',
+};
 
 function isSoftDeleted(clinic) {
   return clinic.clin_isDeleted === true;
@@ -42,9 +50,9 @@ function loginEmailFailureReason(err) {
     return 'aeye-portal.web.app is not listed under Firebase Authentication > Settings > Authorized domains.';
   }
   if (err?.code === 'auth/too-many-requests') {
-    return 'Too many emails were sent to this address recently. Wait a while before resending.';
+    return 'Too many emails were sent to this address. Please wait a while before sending again.';
   }
-  return 'Check your connection and try again.';
+  return 'Please check your internet connection and try again.';
 }
 
 // The documents a clinic has on file that are still shown
@@ -94,7 +102,7 @@ function ApplicationDocuments({ clinic }) {
       setImages(loaded);
     } catch (err) {
       console.error(err);
-      setDocError('Could not load the documents.');
+      setDocError('We couldn’t load the documents. Please try again.');
     } finally {
       setLoadingImages(false);
     }
@@ -103,16 +111,16 @@ function ApplicationDocuments({ clinic }) {
   return (
     <div className="mt-3">
       {keys.length === 0 ? (
-        <p className="font-sans text-xs text-slate-400">No documents on file for this clinic.</p>
+        <p className="font-sans text-xs text-slate-400">This clinic hasn't uploaded any documents.</p>
       ) : (
         <button type="button" onClick={handleToggle} aria-expanded={open} className={btn.secondary}>
-          {open ? '▾ Hide documents' : `▸ View documents (${keys.length})`}
+          {open ? '▾ Hide documents' : `▸ See documents (${keys.length})`}
         </button>
       )}
 
       {missingRequired && (
         <p className="mt-2 font-sans text-xs text-rust-600">
-          A Business Permit is needed before this application can be approved.
+          This clinic needs to upload a Business Permit before you can approve it.
         </p>
       )}
 
@@ -197,7 +205,7 @@ export default function EnrollmentRequests() {
       },
       (err) => {
         console.error(err);
-        setError('Could not load enrollment requests.');
+        setError('We couldn’t load the clinic applications. Please refresh the page.');
         setLoading(false);
       }
     );
@@ -221,7 +229,7 @@ export default function EnrollmentRequests() {
       await updateDoc(doc(db, 'clinics', clinicId), { clin_status: status });
     } catch (err) {
       console.error(err);
-      setError('Could not update that request. Try again.');
+      setError('We couldn’t save that. Please try again.');
     } finally {
       setUpdatingId(null);
     }
@@ -229,7 +237,7 @@ export default function EnrollmentRequests() {
 
   async function handleSoftDelete(clinic) {
     const ok = window.confirm(
-      `Move "${clinic.clin_name}" to Deleted? It stays deactivated and can be restored from the Deleted tab.`
+      `Move "${clinic.clin_name}" to Removed? It stays suspended, and you can bring it back from the Removed tab.`
     );
     if (!ok) return;
 
@@ -243,7 +251,7 @@ export default function EnrollmentRequests() {
       });
     } catch (err) {
       console.error(err);
-      setError('Could not delete that clinic. Try again.');
+      setError('We couldn’t remove that clinic. Please try again.');
     } finally {
       setUpdatingId(null);
     }
@@ -260,7 +268,7 @@ export default function EnrollmentRequests() {
       });
     } catch (err) {
       console.error(err);
-      setError('Could not restore that clinic. Try again.');
+      setError('We couldn’t bring back that clinic. Please try again.');
     } finally {
       setUpdatingId(null);
     }
@@ -268,7 +276,7 @@ export default function EnrollmentRequests() {
 
   async function handleDeleteClinic(clinic) {
     const ok = window.confirm(
-      `Permanently delete "${clinic.clin_name}"? This removes the clinic, its documents and its login record. This cannot be undone.`
+      `Delete "${clinic.clin_name}" for good? This deletes the clinic, its documents, and its login. You can't undo this.`
     );
     if (!ok) return;
 
@@ -284,7 +292,7 @@ export default function EnrollmentRequests() {
       await deleteDoc(doc(db, 'clinics', clinic.id));
     } catch (err) {
       console.error(err);
-      setError('Could not delete that clinic. Try again.');
+      setError('We couldn’t remove that clinic. Please try again.');
     } finally {
       setUpdatingId(null);
     }
@@ -302,7 +310,7 @@ export default function EnrollmentRequests() {
     setNotice('');
     setAccountMessage(clinic.id, null, '');
     if (!email) {
-      setAccountMessage(clinic.id, 'error', 'This clinic has no email on file.');
+      setAccountMessage(clinic.id, 'error', 'This clinic has no email saved.');
       return;
     }
 
@@ -323,11 +331,11 @@ export default function EnrollmentRequests() {
       }
     } catch (err) {
       console.error(err);
-      let message = 'Could not create the login. Try again.';
+      let message = 'We couldn’t make the login. Please try again.';
       if (err.code === 'auth/email-already-in-use') {
         message = `${email} already has an A-Eye login, probably left over from a deleted clinic. Remove it in Firebase Console > Authentication > Users, then try again.`;
       } else if (err.code === 'auth/invalid-email') {
-        message = `${email} is not a valid email address.`;
+        message = `${email} is not a correct email address.`;
       } else if (loginCreated) {
         message = `A login for ${email} was created but could not be linked to this clinic. Remove it in Firebase Console > Authentication > Users, then try again.`;
       }
@@ -340,13 +348,13 @@ export default function EnrollmentRequests() {
     try {
       await sendPasswordResetEmail(secondaryAuth, email, { url: LOGIN_CONTINUE_URL });
       if (approve) {
-        setNotice(`${clinic.clin_name} approved. A login email was sent to ${email}.`);
+        setNotice(`${clinic.clin_name} is approved. We emailed a login link to ${email}.`);
       } else {
-        setAccountMessage(clinic.id, 'ok', `Login created. A login email was sent to ${email}.`);
+        setAccountMessage(clinic.id, 'ok', `Login made. We emailed a login link to ${email}.`);
       }
     } catch (err) {
       console.error(err);
-      const text = `Login created${approve ? ' and clinic approved' : ''}, but the login email could not be sent. ${loginEmailFailureReason(err)} Then use "Resend login email" on the Approved tab.`;
+      const text = `Login made${approve ? ' and clinic approved' : ''}, but we couldn't send the login email. ${loginEmailFailureReason(err)} Then click "Send login email again" on the Approved tab.`;
       if (approve) setNotice(text);
       setAccountMessage(clinic.id, 'error', text);
     } finally {
@@ -359,16 +367,16 @@ export default function EnrollmentRequests() {
     const email = (clinic.clin_contactEmail || '').trim();
     setAccountMessage(clinic.id, null, '');
     if (!email) {
-      setAccountMessage(clinic.id, 'error', 'This clinic has no email on file.');
+      setAccountMessage(clinic.id, 'error', 'This clinic has no email saved.');
       return;
     }
     setAccountBusyId(clinic.id);
     try {
       await sendPasswordResetEmail(secondaryAuth, email, { url: LOGIN_CONTINUE_URL });
-      setAccountMessage(clinic.id, 'ok', `Login email sent to ${email}.`);
+      setAccountMessage(clinic.id, 'ok', `We emailed a login link to ${email}.`);
     } catch (err) {
       console.error(err);
-      setAccountMessage(clinic.id, 'error', `The login email could not be sent. ${loginEmailFailureReason(err)}`);
+      setAccountMessage(clinic.id, 'error', `We couldn't send the login email. ${loginEmailFailureReason(err)}`);
     } finally {
       setAccountBusyId(null);
     }
@@ -400,9 +408,9 @@ export default function EnrollmentRequests() {
     const notFound = missing.length - found;
     setBackfillStatus(
       missing.length === 0
-        ? 'All clinics already have a map location.'
-        : `Done. Added ${found} map location(s).${
-            notFound > 0 ? ` ${notFound} address(es) could not be found. Fix them with Edit.` : ''
+        ? 'All clinics are already on the map.'
+        : `Done. Put ${found} clinic(s) on the map.${
+            notFound > 0 ? ` We couldn't find ${notFound} address(es). Ask those clinics to check their address.` : ''
           }`
     );
     setBackfilling(false);
@@ -425,23 +433,23 @@ export default function EnrollmentRequests() {
     <section className={card}>
       <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
         <div>
-          <h3 className="font-display text-lg text-ink-900">Clinic enrollment</h3>
+          <h3 className="font-display text-lg text-ink-900">Clinic applications</h3>
           <p className="mt-1 font-sans text-sm text-slate-600">
-            Review clinics applying to join. Approving creates the clinic's
-            login and emails them a link to set their password.
+            Check the clinics that want to join A-Eye. When you approve a
+            clinic, we make its login and email it a link to set a password.
           </p>
         </div>
         <div className="shrink-0 sm:text-right">
           <button
             onClick={handleBackfillCoordinates}
             disabled={backfilling}
-            title="Puts approved clinics without a map pin on the patient app's map, using their address."
+            title="Uses the address of approved clinics that are not on the map yet to put them on the map in the patient app."
             className={btn.secondary}
           >
-            {backfilling ? 'Adding map locations…' : 'Add missing map locations'}
+            {backfilling ? 'Adding to map…' : 'Put missing clinics on the map'}
           </button>
           <p className="mt-1 max-w-[16rem] font-sans text-xs text-slate-400 sm:ml-auto">
-            {backfillStatus || 'For approved clinics without a map pin.'}
+            {backfillStatus || 'For approved clinics not on the map yet.'}
           </p>
         </div>
       </div>
@@ -455,9 +463,9 @@ export default function EnrollmentRequests() {
               role="tab"
               aria-selected={activeTab === t}
               onClick={() => setActiveTab(t)}
-              className={`${tab(activeTab === t)} capitalize`}
+              className={tab(activeTab === t)}
             >
-              {t} <span className="text-xs">({count})</span>
+              {TAB_LABELS[t]} <span className="text-xs">({count})</span>
             </button>
           );
         })}
@@ -502,7 +510,9 @@ export default function EnrollmentRequests() {
           <p className="font-sans text-sm text-slate-600">Loading…</p>
         ) : visible.length === 0 ? (
           <p className="font-sans text-sm text-slate-600">
-            {searchTerm ? `No ${activeTab} clinics match "${search.trim()}".` : `No ${activeTab} requests.`}
+            {searchTerm
+              ? `No clinics in "${TAB_LABELS[activeTab]}" match "${search.trim()}".`
+              : `No clinics in "${TAB_LABELS[activeTab]}".`}
           </p>
         ) : (
           visible.map((clinic) => {
@@ -517,7 +527,7 @@ export default function EnrollmentRequests() {
                         {clinic.clin_contactNum} · {clinic.clin_contactEmail}
                       </p>
                       <p className="mt-1 font-sans text-xs text-slate-600">
-                        Years in operation:{' '}
+                        Years open:{' '}
                         {typeof clinic.clin_yearsOperating === 'number'
                           ? clinic.clin_yearsOperating
                           : 'Not provided'}
@@ -531,13 +541,13 @@ export default function EnrollmentRequests() {
                         <p className="font-sans text-xs text-slate-600">
                           {clinic.clin_firstPaymentAt
                             ? `First payment: ${formatTimestamp(clinic.clin_firstPaymentAt)}`
-                            : 'No payment made yet'}
+                            : 'No payments yet'}
                         </p>
                       )}
                       <p className="mt-1 font-sans text-xs text-slate-400">
                         Applied {formatTimestamp(clinic.clin_appliedDate)}
                         {activeTab === 'deleted' && clinic.clin_deletedAt
-                          ? ` · Deleted ${formatTimestamp(clinic.clin_deletedAt)}`
+                          ? ` · Removed ${formatTimestamp(clinic.clin_deletedAt)}`
                           : ''}
                       </p>
                     </div>
@@ -547,7 +557,7 @@ export default function EnrollmentRequests() {
                       <button
                         onClick={() => handleCreateLogin(clinic, { approve: true })}
                         disabled={updatingId === clinic.id || accountBusyId === clinic.id || !hasRequiredDocs(clinic)}
-                        title={hasRequiredDocs(clinic) ? 'Approves the clinic and emails them a link to set their password' : 'Business Permit needed'}
+                        title={hasRequiredDocs(clinic) ? 'Approves the clinic and emails it a link to set a password' : 'Needs a Business Permit first'}
                         className={btn.approve}
                       >
                         {accountBusyId === clinic.id ? 'Approving…' : 'Approve'}
@@ -557,7 +567,7 @@ export default function EnrollmentRequests() {
                         disabled={updatingId === clinic.id || accountBusyId === clinic.id}
                         className={btn.danger}
                       >
-                        Reject
+                        Don't approve
                       </button>
                     </div>
                   )}
@@ -570,7 +580,7 @@ export default function EnrollmentRequests() {
                           disabled={updatingId === clinic.id}
                           className={btn.danger}
                         >
-                          Deactivate
+                          Suspend
                         </button>
                       ) : (
                         <button
@@ -578,7 +588,7 @@ export default function EnrollmentRequests() {
                           disabled={updatingId === clinic.id}
                           className={btn.approve}
                         >
-                          Reactivate
+                          Bring back
                         </button>
                       )}
                     </div>
@@ -592,11 +602,11 @@ export default function EnrollmentRequests() {
                     {clinicIdsWithLogin.has(clinic.id) ? (
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <p className="font-sans text-xs text-slate-600">
-                          Sign-in email: <strong className="text-ink-900">{clinic.clin_contactEmail}</strong>
+                          Login email: <strong className="text-ink-900">{clinic.clin_contactEmail}</strong>
                           {' · '}
                           {clinic.clin_firstSignInAt
-                            ? `First signed in ${formatTimestamp(clinic.clin_firstSignInAt)}`
-                            : "Hasn't signed in yet"}
+                            ? `First logged in ${formatTimestamp(clinic.clin_firstSignInAt)}`
+                            : "Hasn't logged in yet"}
                         </p>
                         {activeTab === 'approved' && !clinic.clin_firstSignInAt && (
                           <button
@@ -604,14 +614,14 @@ export default function EnrollmentRequests() {
                             disabled={accountBusyId === clinic.id}
                             className={btn.secondary}
                           >
-                            {accountBusyId === clinic.id ? 'Sending…' : 'Resend login email'}
+                            {accountBusyId === clinic.id ? 'Sending…' : 'Send login email again'}
                           </button>
                         )}
                       </div>
                     ) : (
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <p className="font-sans text-xs text-slate-600">
-                          No login yet. This sends a link to <strong className="text-ink-900">{clinic.clin_contactEmail || 'the clinic email'}</strong> so the clinic can set its own password.
+                          No login yet. This emails a link to <strong className="text-ink-900">{clinic.clin_contactEmail || 'the clinic email'}</strong> so the clinic can set its own password.
                         </p>
                         {activeTab === 'approved' && (
                           <button
@@ -619,7 +629,7 @@ export default function EnrollmentRequests() {
                             disabled={accountBusyId === clinic.id}
                             className={btn.primary}
                           >
-                            {accountBusyId === clinic.id ? 'Creating…' : 'Create login & send email'}
+                            {accountBusyId === clinic.id ? 'Making…' : 'Make login and send email'}
                           </button>
                         )}
                       </div>
@@ -640,34 +650,34 @@ export default function EnrollmentRequests() {
 
                 {(activeTab === 'deactivated' || activeTab === 'rejected') && (
                   <div className="mt-4 flex items-center justify-between border-t border-paper-300/60 pt-3">
-                    <span className="font-sans text-xs text-slate-400">Move to Deleted (can be restored)</span>
+                    <span className="font-sans text-xs text-slate-400">Move to Removed (you can bring it back)</span>
                     <button
                       onClick={() => handleSoftDelete(clinic)}
                       disabled={updatingId === clinic.id}
                       className={btn.dangerQuiet}
                     >
-                      Delete
+                      Remove
                     </button>
                   </div>
                 )}
 
                 {activeTab === 'deleted' && (
                   <div className="mt-4 flex items-center justify-between border-t border-paper-300/60 pt-3">
-                    <span className="font-sans text-xs text-slate-400">Restore returns it to Deactivated</span>
+                    <span className="font-sans text-xs text-slate-400">Bringing it back moves it to Suspended</span>
                     <div className="flex flex-wrap gap-2">
                       <button
                         onClick={() => handleRestore(clinic)}
                         disabled={updatingId === clinic.id}
                         className={btn.approve}
                       >
-                        Restore
+                        Bring back
                       </button>
                       <button
                         onClick={() => handleDeleteClinic(clinic)}
                         disabled={updatingId === clinic.id}
                         className={btn.dangerQuiet}
                       >
-                        Delete permanently
+                        Delete for good
                       </button>
                     </div>
                   </div>

@@ -13,7 +13,7 @@ export function getMissingProfileItems(clinic) {
   if (!isFilled(clinic?.clin_address)) missing.push('address');
   if (!isFilled(clinic?.clin_contactNum)) missing.push('contact number');
   if (!isFilled(clinic?.clin_contactEmail) || !EMAIL_PATTERN.test(clinic.clin_contactEmail.trim())) {
-    missing.push('a valid contact email');
+    missing.push('a correct contact email');
   }
 
   const schedule = clinic?.clin_operatingSchedule;
@@ -21,7 +21,7 @@ export function getMissingProfileItems(clinic) {
     const day = schedule?.[key];
     return day && isFilled(day.open) && isFilled(day.close);
   });
-  if (!anyOpenDay) missing.push('operating hours (at least one open day)');
+  if (!anyOpenDay) missing.push('opening hours (at least one open day)');
 
   return missing;
 }

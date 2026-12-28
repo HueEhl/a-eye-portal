@@ -36,7 +36,7 @@ function ConditionEditor() {
       },
       (err) => {
         console.error(err);
-        setError('Could not load condition reference data.');
+        setError('We couldn’t load the eye condition info. Please refresh the page.');
         setLoading(false);
       }
     );
@@ -60,7 +60,7 @@ function ConditionEditor() {
       setTimeout(() => setSavedId(''), 1500);
     } catch (err) {
       console.error(err);
-      setError('Could not save that condition. Try again.');
+      setError('We couldn’t save that. Please try again.');
     } finally {
       setSavingId(null);
     }
@@ -68,11 +68,11 @@ function ConditionEditor() {
 
   return (
     <section className={card}>
-      <h3 className="font-display text-lg text-ink-900">Condition reference data</h3>
+      <h3 className="font-display text-lg text-ink-900">Eye condition info</h3>
       <p className="mt-1 font-sans text-sm text-slate-600">
-        Edit the description and guidance shown for each condition. The
-        three conditions themselves are fixed by the AI model — this
-        only edits the text, not the list.
+        Change the text patients see for each eye condition. You can only
+        change the words here. The three conditions are set by the AI, so
+        you can't add or remove any.
       </p>
 
       {error && (
@@ -86,8 +86,8 @@ function ConditionEditor() {
           <p className="font-sans text-sm text-slate-600">Loading…</p>
         ) : conditions.length === 0 ? (
           <p className="font-sans text-sm text-slate-600">
-            No condition documents found yet. Create the three condition
-            docs in Firestore first — see the setup notes.
+            No eye conditions found yet. The three conditions need to be
+            added in Firestore first (see the setup notes).
           </p>
         ) : (
           conditions.map((c) => {
@@ -99,7 +99,7 @@ function ConditionEditor() {
                 <div className="mt-3 space-y-3">
                   <div>
                     <label className="block font-sans text-xs font-medium text-ink-900">
-                      Display name
+                      Name patients see
                     </label>
                     <input
                       type="text"
@@ -111,7 +111,7 @@ function ConditionEditor() {
 
                   <div>
                     <label className="block font-sans text-xs font-medium text-ink-900">
-                      Description
+                      What it is
                     </label>
                     <textarea
                       value={draft.cond_description}
@@ -123,7 +123,7 @@ function ConditionEditor() {
 
                   <div>
                     <label className="block font-sans text-xs font-medium text-ink-900">
-                      Recommendation shown to the user
+                      What the patient should do
                     </label>
                     <textarea
                       value={draft.cond_recommendation}
@@ -166,7 +166,7 @@ export default function ConditionReferenceData() {
   async function handleUnlock(e) {
     e.preventDefault();
     if (!password) {
-      setError('Enter your password.');
+      setError('Please type your password.');
       return;
     }
     setChecking(true);
@@ -180,8 +180,8 @@ export default function ConditionReferenceData() {
       console.error(err);
       setError(
         err.code === 'auth/wrong-password' || err.code === 'auth/invalid-credential'
-          ? 'Password is incorrect.'
-          : 'Could not check your password. Try again.'
+          ? 'That password is wrong.'
+          : 'We couldn’t check your password. Please try again.'
       );
     } finally {
       setChecking(false);
@@ -190,9 +190,9 @@ export default function ConditionReferenceData() {
 
   return (
     <section className={card}>
-      <h3 className="font-display text-lg text-ink-900">Condition reference</h3>
+      <h3 className="font-display text-lg text-ink-900">Eye condition info</h3>
       <p className="mt-1 font-sans text-sm text-slate-600">
-        These descriptions are shown to patients. Enter your password to continue.
+        Patients see this text in the app. Please type your password to continue.
       </p>
       <form onSubmit={handleUnlock} className="mt-5 max-w-sm space-y-3" noValidate>
         <div>

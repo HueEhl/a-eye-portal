@@ -14,13 +14,13 @@ const PROFILE_PATH = '/clinic/profile';
 const BILLING_PATH = '/clinic/billing';
 
 const NAV_ITEMS = [
-  { to: '/clinic/profile', label: 'Profile' },
-  { to: '/clinic/availability', label: 'Availability' },
+  { to: '/clinic/profile', label: 'Clinic Profile' },
+  { to: '/clinic/availability', label: 'Open Dates' },
   { to: '/clinic/appointments', label: 'Appointments' },
-    { to: '/clinic/featured', label: 'Featured Listing' },
-  { to: '/clinic/billing', label: 'Billing' },
-  { to: '/clinic/feedback', label: 'Feedback' },
-  { to: '/clinic/settings', label: 'Account Settings' },
+    { to: '/clinic/featured', label: 'Get Featured' },
+  { to: '/clinic/billing', label: 'Payments' },
+  { to: '/clinic/feedback', label: 'Send Feedback' },
+  { to: '/clinic/settings', label: 'My Account' },
    { to: '/clinic/terms', label: 'Terms & Conditions' },
 ];
 
@@ -95,16 +95,16 @@ export default function ClinicDashboard() {
     return (
       <div className="flex min-h-screen items-center justify-center bg-paper-100 px-6 text-center">
         <div>
-          <h2 className="font-display text-xl text-ink-900">Account deactivated</h2>
+          <h2 className="font-display text-xl text-ink-900">Your clinic account is suspended</h2>
           <p className="mt-3 font-sans text-sm text-slate-600">
-            Your clinic's access has been deactivated by an administrator.
-            Please contact them for more information.
+            An A-Eye admin has suspended your clinic account, so you can't use the portal for now.
+            Please contact A-Eye to find out why.
           </p>
           <button
             onClick={logout}
             className="mt-6 rounded-lg border border-paper-300 px-4 py-2 font-sans text-sm font-medium text-ink-900 hover:bg-paper-100"
           >
-            Sign out
+            Log out
           </button>
         </div>
       </div>
@@ -154,7 +154,7 @@ export default function ClinicDashboard() {
             className="mb-6 flex flex-col gap-2 rounded-lg border border-rust-500/30 bg-rust-500/10 px-4 py-3 font-sans text-sm text-rust-600 sm:flex-row sm:items-center sm:justify-between"
           >
             <div>
-              <p className="font-semibold">Payment reminder: you owe ₱{owed}</p>
+              <p className="font-semibold">Reminder: you have ₱{owed} in A-Eye fees to pay</p>
               {reminder.note && <p className="mt-1">{reminder.note}</p>}
             </div>
             {location.pathname !== BILLING_PATH && !profileIncomplete && (
@@ -162,7 +162,7 @@ export default function ClinicDashboard() {
                 to={BILLING_PATH}
                 className={`${btn.primary} shrink-0`}
               >
-                Go to Billing
+                Go to Payments
               </Link>
             )}
           </div>

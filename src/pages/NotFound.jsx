@@ -6,7 +6,7 @@ export default function NotFound() {
       <div>
         <p className="font-display text-6xl text-ink-900">404</p>
         <p className="mt-3 font-sans text-sm text-slate-600">
-          This page doesn't exist.
+          We can't find this page.
         </p>
         <Link to="/login" className="mt-6 inline-block font-sans text-sm font-semibold text-ink-900 underline">
           Back to login

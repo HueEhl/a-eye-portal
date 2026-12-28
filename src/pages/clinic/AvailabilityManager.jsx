@@ -63,11 +63,11 @@ export default function AvailabilityManager() {
           setSlotCapacity(data.clin_slotCapacity ?? {});
           setSchedule(data.clin_operatingSchedule ?? null);
         } else {
-          setError('No clinic profile found for this account. Contact your administrator.');
+          setError('This account isn’t linked to a clinic yet. Please contact A-Eye.');
         }
       } catch (err) {
         console.error(err);
-        setError('Could not load your availability. Try refreshing the page.');
+        setError('We couldn’t load your open dates. Please refresh the page.');
       } finally {
         setLoading(false);
       }
@@ -107,14 +107,14 @@ export default function AvailabilityManager() {
 
     if (schedule && !isOpenOn(schedule, newDate)) {
       setError(
-        `Your clinic is closed on ${DAY_NAMES[weekdayOf(newDate)]}. Pick another date, or change your operating hours in Profile first.`
+        `Your clinic is closed on ${DAY_NAMES[weekdayOf(newDate)]}. Pick another date, or first change your opening hours in Clinic Profile.`
       );
       return;
     }
 
     const slots = Number(newSlots);
     if (!slots || slots < 1) {
-      setError('Enter a number of slots (1 or more).');
+      setError('Please type how many patients you can take (1 or more).');
       return;
     }
 
@@ -131,7 +131,7 @@ export default function AvailabilityManager() {
       setNewSlots(DEFAULT_SLOTS);
     } catch (err) {
       console.error(err);
-      setError('Could not add that date. Try again.');
+      setError('We couldn’t add that date. Please try again.');
     } finally {
       setSavingDate(null);
     }
@@ -154,7 +154,7 @@ export default function AvailabilityManager() {
       });
     } catch (err) {
       console.error(err);
-      setError('Could not remove that date. Try again.');
+      setError('We couldn’t remove that date. Please try again.');
     } finally {
       setSavingDate(null);
     }
@@ -168,7 +168,7 @@ export default function AvailabilityManager() {
   async function handleSaveSlots(dateStr) {
     const slots = Number(editSlots);
     if (!slots || slots < 1) {
-      setError('Enter a number of slots (1 or more).');
+      setError('Please type how many patients you can take (1 or more).');
       return;
     }
 
@@ -183,7 +183,7 @@ export default function AvailabilityManager() {
       setEditingDate(null);
     } catch (err) {
       console.error(err);
-      setError('Could not update slots. Try again.');
+      setError('We couldn’t save that number. Please try again.');
     } finally {
       setSavingDate(null);
     }
@@ -209,8 +209,8 @@ export default function AvailabilityManager() {
     <section className={card}>
       <h3 className="font-display text-lg text-ink-900">Open dates</h3>
       <p className="mt-1 font-sans text-sm text-slate-600">
-        Dates you add here become instantly bookable by patients in the
-        mobile app — there's no approval step on their end.
+        Add the dates your clinic can take walk-in patients. Patients can book
+        these dates in the A-Eye app right away.
       </p>
 
       <form onSubmit={handleAddDate} className="mt-5 flex flex-wrap items-end gap-3">
@@ -229,7 +229,7 @@ export default function AvailabilityManager() {
         </div>
         <div>
           <label htmlFor="newSlots" className="block font-sans text-xs font-medium text-ink-900">
-            Slots
+            Patients per day
           </label>
           <input
             id="newSlots"
@@ -237,7 +237,7 @@ export default function AvailabilityManager() {
             min="1"
             value={newSlots}
             onChange={(e) => setNewSlots(e.target.value)}
-            className="mt-1 w-20 rounded-lg border border-paper-300 bg-white px-3 py-2 font-sans text-sm text-ink-900 outline-none focus:border-ink-500 focus:ring-2 focus:ring-ink-500/20"
+            className="mt-1 w-28 rounded-lg border border-paper-300 bg-white px-3 py-2 font-sans text-sm text-ink-900 outline-none focus:border-ink-500 focus:ring-2 focus:ring-ink-500/20"
           />
         </div>
         <button
@@ -258,7 +258,7 @@ export default function AvailabilityManager() {
       <div className="mt-5">
         {dates.length === 0 ? (
           <p className="font-sans text-sm text-slate-600">
-            No open dates published yet. Add one above to start accepting walk-ins.
+            You haven't added any open dates yet. Add one above so patients can book.
           </p>
         ) : (
           <ul className="space-y-2">
@@ -282,15 +282,15 @@ export default function AvailabilityManager() {
                 >
                   <span className="flex items-center gap-2">
                     {formatDateString(d)}
-                    {past && <span className="text-xs">(past)</span>}
-                    {!past && full && <span className="text-xs font-semibold">(full)</span>}
+                    {past && <span className="text-xs">(already passed)</span>}
+                    {!past && full && <span className="text-xs font-semibold">(fully booked)</span>}
                   </span>
 
                   <div className="flex flex-wrap items-center gap-2">
                     {isEditing ? (
                       <>
                         <label className="flex items-center gap-2 font-sans text-xs text-ink-900">
-                          Slots
+                          Patients per day
                           <input
                             type="number"
                             min="1"
@@ -314,11 +314,11 @@ export default function AvailabilityManager() {
                     ) : (
                       <>
                         <span className="mr-1 font-sans text-xs font-medium">
-                          {booked}/{capacity} booked
+                          {booked} of {capacity} spots booked
                         </span>
                         {!past && (
                           <button type="button" onClick={() => startEditingSlots(d)} className={btn.secondary}>
-                            Edit slots
+                            Change number
                           </button>
                         )}
                       </>

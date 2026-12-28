@@ -24,15 +24,15 @@ export default function AccountSettings() {
     setPasswordError('');
 
     if (!currentPassword || !newPassword || !confirmPassword) {
-      setPasswordError('Fill in all three fields.');
+      setPasswordError('Please fill in all three boxes.');
       return;
     }
     if (!isStrongPassword(newPassword)) {
-      setPasswordError('Your new password does not meet all the requirements below it.');
+      setPasswordError('Your new password is missing something from the list below it.');
       return;
     }
     if (newPassword !== confirmPassword) {
-      setPasswordError('New passwords do not match.');
+      setPasswordError('The two new passwords are not the same.');
       return;
     }
 
@@ -51,8 +51,8 @@ export default function AccountSettings() {
       console.error(err);
       const message =
         err.code === 'auth/wrong-password' || err.code === 'auth/invalid-credential'
-          ? 'Current password is incorrect.'
-          : 'Could not update your password. Try again.';
+          ? 'Your current password is wrong.'
+          : 'We couldn’t change your password. Please try again.';
       setPasswordError(message);
     } finally {
       setPasswordSaving(false);
@@ -61,9 +61,9 @@ export default function AccountSettings() {
 
   return (
     <section className={card}>
-      <h3 className="font-display text-lg text-ink-900">Account settings</h3>
+      <h3 className="font-display text-lg text-ink-900">My account</h3>
       <p className="mt-1 font-sans text-sm text-slate-600">
-        Currently signed in as <strong>{currentUser?.email}</strong>.
+        You're logged in as <strong>{currentUser?.email}</strong>.
       </p>
 
       <div className="mt-5">
@@ -95,7 +95,7 @@ export default function AccountSettings() {
             <PasswordChecklist password={newPassword} />
           </div>
           <div>
-            <label htmlFor="confirmPassword" className={label}>Confirm new password</label>
+            <label htmlFor="confirmPassword" className={label}>Type the new password again</label>
             <input
               id="confirmPassword"
               type="password"
@@ -107,7 +107,7 @@ export default function AccountSettings() {
           </div>
           {passwordError && <p role="alert" className="font-sans text-xs text-rust-600">{passwordError}</p>}
           <button type="submit" disabled={passwordSaving} className={btn.primary}>
-            {passwordSaved ? 'Saved!' : passwordSaving ? 'Updating…' : 'Update password'}
+            {passwordSaved ? 'Saved!' : passwordSaving ? 'Saving…' : 'Change password'}
           </button>
         </form>
       </div>

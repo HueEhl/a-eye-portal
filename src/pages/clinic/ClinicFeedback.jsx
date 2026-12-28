@@ -19,11 +19,11 @@ export default function ClinicFeedback() {
     setError('');
 
     if (!rating) {
-      setError('Please choose a star rating.');
+      setError('Please pick how many stars to give.');
       return;
     }
     if (!message.trim()) {
-      setError('Please enter a message before submitting.');
+      setError('Please write a message before you send it.');
       return;
     }
 
@@ -43,7 +43,7 @@ export default function ClinicFeedback() {
       setTimeout(() => setSubmitted(false), 2500);
     } catch (err) {
       console.error(err);
-      setError('Could not submit your feedback. Try again.');
+      setError('We couldn’t send your feedback. Please try again.');
     } finally {
       setSubmitting(false);
     }
@@ -53,7 +53,7 @@ export default function ClinicFeedback() {
     <section className={card}>
       <h3 className="font-display text-lg text-ink-900">Send feedback</h3>
       <p className="mt-1 font-sans text-sm text-slate-600">
-        Tell us about your experience with the clinic portal — bugs, suggestions, anything.
+        Tell us what you think of this website: problems you found, ideas, or anything else.
       </p>
 
       <form onSubmit={handleSubmit} className="mt-5 space-y-3">
@@ -107,7 +107,7 @@ export default function ClinicFeedback() {
           disabled={submitting}
           className={btn.primary}
         >
-          {submitted ? 'Sent — thank you!' : submitting ? 'Sending…' : 'Submit feedback'}
+          {submitted ? 'Sent — thank you!' : submitting ? 'Sending…' : 'Send feedback'}
         </button>
       </form>
     </section>

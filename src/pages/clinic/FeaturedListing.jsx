@@ -12,15 +12,15 @@ const FEATURED_LISTING_FEE = 300; // display only: the billing server sets the r
 const STATUS_COPY = {
   none: {
     label: 'Not featured',
-    description: `Featured clinics appear higher in patient search results. It's a one-time ₱${FEATURED_LISTING_FEE} fee, and your listing goes live once an administrator verifies the payment.`,
+    description: `Featured clinics show near the top when patients look for a clinic in the app. You pay ₱${FEATURED_LISTING_FEE} once. Your clinic is featured after an A-Eye admin checks your payment.`,
   },
   awaiting_verification: {
-    label: 'Paid — waiting for verification',
-    description: 'We received your payment. Your listing goes live once an administrator verifies it.',
+    label: 'Paid, waiting for A-Eye to check',
+    description: 'We got your payment. Your clinic will be featured after an A-Eye admin checks it.',
   },
   active: {
     label: 'Featured',
-    description: 'Your clinic is currently featured and appears at the top of clinic listings.',
+    description: 'Your clinic is featured. It shows near the top when patients look for a clinic.',
   },
 };
 
@@ -88,7 +88,7 @@ export default function FeaturedListing() {
   async function handlePayNow() {
     setError('');
     if (!BILLING_URL) {
-      setError('The billing service address is not set up yet.');
+      setError('Online payment isn’t set up yet. Please contact A-Eye.');
       return;
     }
     setPaying(true);
@@ -100,13 +100,13 @@ export default function FeaturedListing() {
         headers: { Authorization: `Bearer ${token}` },
       });
       const data = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(data.detail || 'Could not start the payment.');
+      if (!res.ok) throw new Error(data.detail || 'We couldn’t open the payment page. Please try again.');
       window.location.href = data.url;
     } catch (err) {
       console.error(err);
       setError(
         err.message === 'Failed to fetch'
-          ? 'Could not reach the payment service. It may be starting up, so try again in a minute.'
+          ? 'We couldn’t reach the payment page. Please try again in a minute.'
           : err.message
       );
       setPaying(false);
@@ -115,7 +115,7 @@ export default function FeaturedListing() {
 
   async function handleStopFeatured() {
     const ok = window.confirm(
-      'Stop being featured? Your clinic will no longer appear at the top of patient search results. The listing fee is not refunded, and featuring again needs a new payment.'
+      'Stop being featured? Your clinic will no longer show near the top. You won’t get the ₱300 back, and you’ll need to pay again to be featured later.'
     );
     if (!ok) return;
 
@@ -128,7 +128,7 @@ export default function FeaturedListing() {
       });
     } catch (err) {
       console.error(err);
-      setError('Could not stop your featured listing. Try again.');
+      setError('We couldn’t stop it. Please try again.');
     } finally {
       setStopping(false);
     }
@@ -176,7 +176,7 @@ export default function FeaturedListing() {
 
   return (
     <section className={card}>
-      <h3 className="font-display text-lg text-ink-900">Featured listing</h3>
+      <h3 className="font-display text-lg text-ink-900">Get featured</h3>
       <p className="mt-1 font-sans text-sm text-slate-600">{copy.description}</p>
 
       <div className="mt-4 flex flex-wrap items-center gap-3">
@@ -205,23 +205,23 @@ export default function FeaturedListing() {
 
       {confirming && (
         <p className="mt-4 rounded-lg border border-sage-500/30 bg-sage-500/10 px-4 py-3 font-sans text-sm text-sage-600">
-          Payment received. Confirming it with the payment service…
+          We got your payment. Checking it now…
         </p>
       )}
       {searchParams.get('cancelled') && status === 'none' && (
         <p className="mt-4 rounded-lg border border-paper-300 bg-paper-200 px-4 py-3 font-sans text-sm text-slate-600">
-          Payment cancelled. Nothing was charged.
+          You cancelled the payment. You were not charged.
         </p>
       )}
       {lastRejected && (
         <p className="mt-4 rounded-lg border border-rust-500/30 bg-rust-500/10 px-4 py-3 font-sans text-sm text-rust-600">
-          Your last featured listing payment was not accepted by the administrator. Please contact them about a refund.
+          An A-Eye admin did not accept your last payment to be featured. Please contact A-Eye about getting your money back.
         </p>
       )}
 
       {status === 'awaiting_verification' && (
         <p className="mt-4 rounded-lg border border-amber-500/30 bg-amber-500/10 px-4 py-3 font-sans text-sm text-amber-600">
-          ₱{awaitingSession?.amount ?? FEATURED_LISTING_FEE} payment received. Waiting for the administrator to verify it.
+          We got your ₱{awaitingSession?.amount ?? FEATURED_LISTING_FEE} payment. It's waiting for an A-Eye admin to check it.
           {awaitingSession?.receipt_url && (
             <a
               href={awaitingSession.receipt_url}
@@ -237,7 +237,7 @@ export default function FeaturedListing() {
 
       {status === 'none' && (
         <div className="mt-5 rounded-lg bg-amber-500/10 p-4">
-          <p className="font-sans text-xs uppercase tracking-wide text-amber-600">Listing fee</p>
+          <p className="font-sans text-xs uppercase tracking-wide text-amber-600">Fee to be featured</p>
           <p className="mt-1 font-display text-2xl text-ink-900">₱{FEATURED_LISTING_FEE}</p>
           <button
             onClick={handlePayNow}
@@ -247,11 +247,11 @@ export default function FeaturedListing() {
             {paying
               ? 'Opening payment page…'
               : confirming
-              ? 'Confirming your payment…'
+              ? 'Checking your payment…'
               : `Pay ₱${FEATURED_LISTING_FEE} to be featured`}
           </button>
           <p className="mt-2 font-sans text-xs text-slate-400">
-            Test mode: no real money moves. Use card 4242 4242 4242 4242, any future expiry date, and any 3-digit CVC.
+            Test mode: no real money is used. Use card number 4242 4242 4242 4242, any future date, and any 3 numbers for the security code.
           </p>
         </div>
       )}
@@ -263,7 +263,7 @@ export default function FeaturedListing() {
           rel="noreferrer"
           className="mt-3 inline-block font-sans text-xs font-medium text-ink-900 underline"
         >
-          View listing fee receipt
+          See your receipt
         </a>
       )}
 

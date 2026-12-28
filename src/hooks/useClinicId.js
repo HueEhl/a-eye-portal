@@ -16,13 +16,13 @@ export function useClinicId() {
         const id = userSnap.data()?.clin_id;
 
         if (!id) {
-          setError('This account has no linked clinic profile. Contact your administrator.');
+          setError('This account isn’t linked to a clinic yet. Please contact A-Eye.');
         } else {
           setClinId(id);
         }
       } catch (err) {
         console.error(err);
-        setError('Could not load your clinic profile.');
+        setError('We couldn’t load your clinic profile. Please refresh the page.');
       } finally {
         setLoading(false);
       }

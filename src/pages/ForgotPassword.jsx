@@ -33,8 +33,8 @@ export default function ForgotPassword() {
         {sent ? (
           <>
             <p className="mt-3 font-sans text-sm text-slate-600">
-              If an account exists for <strong>{email}</strong>, a password
-              reset link has been sent. Check your inbox (and spam folder).
+              If <strong>{email}</strong> has an account, we sent it a link
+              to make a new password. Check your inbox and your spam folder.
             </p>
             <Link to="/login" className="mt-6 inline-block font-sans text-sm font-semibold text-ink-900 underline">
               Back to login
@@ -43,7 +43,7 @@ export default function ForgotPassword() {
         ) : (
           <>
             <p className="mt-2 font-sans text-sm text-slate-600">
-              Enter the email your clinic or admin account was set up with.
+              Type the email you use to log in. We'll send you a link to make a new password.
             </p>
             <form onSubmit={handleSubmit} className="mt-6 space-y-4" noValidate>
               <div>
@@ -69,7 +69,7 @@ export default function ForgotPassword() {
                 disabled={submitting}
                 className="w-full rounded-lg bg-ink-900 px-4 py-2.5 font-sans text-sm font-semibold text-paper-100 transition hover:bg-ink-700 disabled:cursor-not-allowed disabled:opacity-60"
               >
-                {submitting ? 'Sending…' : 'Send reset link'}
+                {submitting ? 'Sending…' : 'Send link'}
               </button>
             </form>
 

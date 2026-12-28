@@ -40,7 +40,7 @@ export default function Billing() {
       },
       (err) => {
         console.error(err);
-        setError('Could not load your appointments.');
+        setError('We couldn’t load your appointments. Please refresh the page.');
         setReady((r) => ({ ...r, appts: true }));
       }
     );
@@ -56,7 +56,7 @@ export default function Billing() {
       },
       (err) => {
         console.error(err);
-        setError('Could not load your payment records.');
+        setError('We couldn’t load your payments. Please refresh the page.');
         setReady((r) => ({ ...r, pays: true }));
       }
     );
@@ -154,7 +154,7 @@ export default function Billing() {
         millis: p.pay_date?.toMillis?.() ?? 0,
         count: 0,
         amount: 0,
-        method: p.pay_sessionId ? 'Stripe (test mode)' : 'Recorded by administrator',
+        method: p.pay_sessionId ? 'Card (test mode)' : 'Added by an A-Eye admin',
       };
     }
     groups[key].count += 1;
@@ -165,7 +165,7 @@ export default function Billing() {
   async function handlePayNow() {
     setError('');
     if (!BILLING_URL) {
-      setError('The billing service address is not set up yet.');
+      setError('Online payment isn’t set up yet. Please contact A-Eye.');
       return;
     }
     setPaying(true);
@@ -179,7 +179,7 @@ export default function Billing() {
           'Content-Type': 'application/json',
         },
         body: JSON.stringify({
-          title: `A-Eye commission (${unsettledCount} appointments)`,
+          title: `A-Eye fees (${unsettledCount} visits)`,
           amount: owed * 100, // Stripe wants centavos: PHP 50 -> 5000
           success_url: `${pageUrl}?paid=1`,
           cancel_url: `${pageUrl}?canceled=1`,
@@ -187,13 +187,13 @@ export default function Billing() {
         }),
       });
       const data = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(data.detail || 'Could not start the payment.');
+      if (!res.ok) throw new Error(data.detail || 'We couldn’t open the payment page. Please try again.');
       window.location.href = data.url;
     } catch (err) {
       console.error(err);
       setError(
         err.message === 'Failed to fetch'
-          ? 'Please wait ...'
+          ? 'We couldn’t reach the payment page. Please try again in a minute.'
           : err.message
       );
       setPaying(false);
@@ -220,23 +220,23 @@ export default function Billing() {
     <section className={card}>
       <h3 className="font-display text-lg text-ink-900">Billing</h3>
       <p className="mt-1 font-sans text-sm text-slate-600">
-        A-Eye charges ₱{COMMISSION_PER_APPT} for each appointment you mark as completed.
-        Pay what you owe here by card.
+        A-Eye charges ₱{COMMISSION_PER_APPT} for each patient you mark as came.
+        You can pay your fees here by card.
       </p>
 
       {searchParams.get('paid') && (
         <p className="mt-4 rounded-lg border border-sage-500/30 bg-sage-500/10 px-4 py-3 font-sans text-sm text-sage-600">
-          Payment received. It will show as paid once the administrator verifies it.
+          We got your payment. It will show as paid after an A-Eye admin checks it.
         </p>
       )}
       {searchParams.get('cancelled') && (
         <p className="mt-4 rounded-lg border border-paper-300 bg-paper-200 px-4 py-3 font-sans text-sm text-slate-600">
-          Payment cancelled. Nothing was charged.
+          You cancelled the payment. You were not charged.
         </p>
       )}
       {awaitingAmount > 0 && (
         <p className="mt-4 rounded-lg border border-amber-500/30 bg-amber-500/10 px-4 py-3 font-sans text-sm text-amber-600">
-          ₱{awaitingAmount} payment received. Waiting for the administrator to verify it.
+          We got your ₱{awaitingAmount} payment. It's waiting for an A-Eye admin to check it.
           {awaiting.map(
             (s, i) =>
               s.receipt_url && (
@@ -259,17 +259,17 @@ export default function Billing() {
 
       <div className="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-2">
         <div className="rounded-lg bg-amber-500/10 p-4">
-          <p className="font-sans text-xs uppercase tracking-wide text-amber-600">Amount owed</p>
+          <p className="font-sans text-xs uppercase tracking-wide text-amber-600">Fees to pay</p>
           <p className="mt-1 font-display text-2xl text-ink-900">₱{owed}</p>
           <p className="font-sans text-xs text-slate-600">
-            {unsettledCount} completed appointment{unsettledCount === 1 ? '' : 's'} unpaid
+            {unsettledCount} visit{unsettledCount === 1 ? '' : 's'} not paid yet
           </p>
         </div>
         <div className="rounded-lg bg-sage-500/10 p-4">
           <p className="font-sans text-xs uppercase tracking-wide text-sage-600">Paid so far</p>
           <p className="mt-1 font-display text-2xl text-ink-900">₱{totalPaid}</p>
           <p className="font-sans text-xs text-slate-600">
-            {firstPaymentAt ? `First payment: ${formatTimestamp(firstPaymentAt)}` : 'No payment made yet'}
+            {firstPaymentAt ? `First payment: ${formatTimestamp(firstPaymentAt)}` : 'No payments yet'}
           </p>
         </div>
       </div>
@@ -277,7 +277,7 @@ export default function Billing() {
       {unpaidRows.length > 0 && (
         <div className="mt-4 rounded-lg border border-paper-300">
           <p className="border-b border-paper-300 px-4 py-2 font-sans text-xs font-semibold uppercase tracking-wide text-slate-600">
-            Unpaid appointments · due 7 days after completion
+            Visits not paid yet · pay within 7 days of each visit
           </p>
           <ul className="max-h-64 divide-y divide-paper-300 overflow-y-auto">
             {unpaidRows.map((r) => {
@@ -285,12 +285,12 @@ export default function Billing() {
               return (
                 <li key={r.id} className="flex flex-wrap items-center justify-between gap-2 px-4 py-2 font-sans text-xs">
                   <span className="text-ink-900">
-                    {r.date ? formatDateString(r.date) : 'Appointment'} · ₱{COMMISSION_PER_APPT}
+                    {r.date ? formatDateString(r.date) : 'Visit'} · ₱{COMMISSION_PER_APPT}
                   </span>
                   <span className={overdue ? 'font-semibold text-rust-600' : 'text-slate-600'}>
                     {r.due
-                      ? `${overdue ? 'Overdue since' : 'Due by'} ${r.due.toLocaleDateString('en-PH', { month: 'short', day: 'numeric', year: 'numeric' })}`
-                      : 'Due date unknown'}
+                      ? `${overdue ? 'Late since' : 'Pay by'} ${r.due.toLocaleDateString('en-PH', { month: 'short', day: 'numeric', year: 'numeric' })}`
+                      : 'No due date'}
                   </span>
                 </li>
               );
@@ -308,13 +308,13 @@ export default function Billing() {
           {paying
             ? 'Opening payment page…'
             : confirming
-            ? 'Confirming your payment…'
+            ? 'Checking your payment…'
             : owed === 0
             ? 'Nothing to pay'
             : `Pay ₱${owed} now`}
         </button>
         <p className="mt-2 font-sans text-xs text-slate-400">
-          Test mode: no real money moves. Use card 4242 4242 4242 4242, any future expiry date, and any 3-digit CVC.
+          Test mode: no real money is used. Use card number 4242 4242 4242 4242, any future date, and any 3 numbers for the security code.
         </p>
       </div>
 
@@ -334,7 +334,7 @@ export default function Billing() {
                 <div>
                   <p className="font-sans text-sm font-semibold text-ink-900">₱{h.amount}</p>
                   <p className="font-sans text-xs text-slate-600">
-                    {h.count} appointment{h.count === 1 ? '' : 's'} · {h.method}
+                    {h.count} visit{h.count === 1 ? '' : 's'} · {h.method}
                   </p>
                 </div>
                 <div className="text-right">

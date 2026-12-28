@@ -10,11 +10,11 @@ const DATE_FIELDS = ['scr_dateCreated', 'scr_date', 'scr_createdAt', 'createdAt'
 const CONDITION_FIELDS = ['scr_condition', 'scr_result', 'condition'];
 
 const CONDITIONS = [
-  { key: 'cataract', label: 'Cataract', bar: 'bg-amber-500' },
-  { key: 'conjunctivitis', label: 'Conjunctivitis', bar: 'bg-ink-500' },
-  { key: 'scleral_icterus', label: 'Scleral icterus', bar: 'bg-rust-500' },
+  { key: 'cataract', label: 'Cataract (cloudy lens)', bar: 'bg-amber-500' },
+  { key: 'conjunctivitis', label: 'Conjunctivitis (sore eyes)', bar: 'bg-ink-500' },
+  { key: 'scleral_icterus', label: 'Scleral icterus (yellow eyes)', bar: 'bg-rust-500' },
   { key: 'healthy', label: 'Healthy', bar: 'bg-sage-500' },
-  { key: 'other', label: 'Other / unrecognized', bar: 'bg-slate-400' },
+  { key: 'other', label: 'Other or unclear', bar: 'bg-slate-400' },
 ];
 
 function pick(data, fields) {
@@ -75,7 +75,7 @@ export default function ScreeningInsights({ onClose }) {
       })
       .catch((err) => {
         console.error(err);
-        if (!cancelled) setError('Could not load screening statistics.');
+        if (!cancelled) setError('We couldn’t load the eye check totals. Please try again.');
       });
 
     return () => {
@@ -111,17 +111,17 @@ export default function ScreeningInsights({ onClose }) {
       monthly[m.key].total,
     ]);
     const totalRow = ['Total', ...CONDITIONS.map((c) => totals[c.key]), totals.total];
-    const shareRow = ['Share (%)', ...CONDITIONS.map((c) => pct(totals[c.key])), totals.total ? 100 : 0];
-    downloadCsv('aeye-screenings-last-12-months.csv', [header, ...body, totalRow, shareRow]);
+    const shareRow = ['Percent (%)', ...CONDITIONS.map((c) => pct(totals[c.key])), totals.total ? 100 : 0];
+    downloadCsv('aeye-eye-checks-last-12-months.csv', [header, ...body, totalRow, shareRow]);
   }
 
   return (
     <div className="mt-5 rounded-lg border border-paper-300 p-4">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <p className="font-display text-base text-ink-900">Screening results, last 12 months</p>
+          <p className="font-display text-base text-ink-900">Eye check results in the last 12 months</p>
           <p className="font-sans text-xs text-slate-600">
-            Anonymized counts only. No user details or scan photos are shown.
+            Totals only. No names, personal details, or eye photos are shown.
           </p>
         </div>
         <div className="flex gap-2">
@@ -180,7 +180,7 @@ export default function ScreeningInsights({ onClose }) {
 
             <div>
               <p className="font-sans text-xs font-semibold uppercase tracking-wide text-slate-600">
-                Screenings per month
+                Eye checks each month
               </p>
               <div className="mt-3 flex h-40 items-end gap-1.5">
                 {months.map((m) => {

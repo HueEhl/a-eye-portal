@@ -21,8 +21,8 @@ function parseYears(text) {
 
 // Why a chosen document photo can't be used, or '' if it's fine
 function fileProblem(file) {
-  if (file && !ALLOWED_TYPES.includes(file.type)) return 'Documents must be a JPG or PNG photo or scan.';
-  if (file && file.size > MAX_FILE_BYTES) return 'Each photo must be 10 MB or smaller.';
+  if (file && !ALLOWED_TYPES.includes(file.type)) return 'Please upload a photo or scan saved as JPG or PNG.';
+  if (file && file.size > MAX_FILE_BYTES) return 'That photo is too big. Each one must be 10 MB or smaller.';
   return '';
 }
 
@@ -33,10 +33,10 @@ function getMissingItems(form, files, agreed) {
   if (!form.clin_address.trim()) missing.push('address');
   if (!form.clin_contactNum.trim()) missing.push('contact number');
   if (!form.clin_contactEmail.trim()) missing.push('contact email');
-  else if (!EMAIL_PATTERN.test(form.clin_contactEmail.trim())) missing.push('a valid contact email');
-  if (parseYears(form.clin_yearsOperating) === null) missing.push('years in operation (a whole number)');
+  else if (!EMAIL_PATTERN.test(form.clin_contactEmail.trim())) missing.push('a correct contact email');
+  if (parseYears(form.clin_yearsOperating) === null) missing.push('how many years the clinic has been open (a whole number)');
   if (!files.permit) missing.push('Business Permit');
-  if (!agreed) missing.push('agreement to the Terms and Conditions');
+  if (!agreed) missing.push('a check in the Terms and Conditions box');
   return missing;
 }
 
@@ -114,7 +114,7 @@ export default function ClinicSignupRequest() {
 
     const missing = getMissingItems(form, files, agreed);
     if (missing.length > 0) {
-      setError(`Before submitting, please add: ${missing.join(', ')}.`);
+      setError(`Before you send this, please add: ${missing.join(', ')}.`);
       return;
     }
 
@@ -131,7 +131,7 @@ export default function ClinicSignupRequest() {
     try {
       if (!(await emailDomainExists(cleanForm.clin_contactEmail))) {
         setError(
-          `The email domain "${cleanForm.clin_contactEmail.split('@').pop()}" doesn't seem to exist. Check the contact email for typos.`
+          `The part after the @ in "${cleanForm.clin_contactEmail}" doesn't seem to exist. Please check the contact email for typos.`
         );
         setSubmitting(false);
         return;
@@ -145,7 +145,7 @@ export default function ClinicSignupRequest() {
       const dupeSnap = await getDocs(dupeQuery);
 
       if (!dupeSnap.empty) {
-        setError('A request with this email has already been submitted.');
+        setError('This email was already used to apply. Please wait for our reply, or use a different email.');
         setSubmitting(false);
         return;
       }
@@ -167,7 +167,7 @@ export default function ClinicSignupRequest() {
         ...(coords || {}),
         clin_documents: keys,
         clin_termsAcceptedAt: serverTimestamp(),
-        clin_termsVersion: '1.0',
+        clin_termsVersion: '1.1',
         clin_availDates: [],
         clin_status: 'pending',
         clin_appliedDate: serverTimestamp(),
@@ -183,7 +183,7 @@ export default function ClinicSignupRequest() {
       setSubmitted(true);
     } catch (err) {
       console.error(err);
-      setError('Something went wrong submitting your request. Please try again.');
+      setError('We couldn’t send your application. Please try again.');
     } finally {
       setSubmitting(false);
     }
@@ -195,11 +195,11 @@ export default function ClinicSignupRequest() {
     return (
       <div className="flex min-h-screen items-center justify-center bg-paper-100 px-6">
         <div className="max-w-sm text-center">
-          <h1 className="font-display text-2xl text-ink-900">Request received</h1>
+          <h1 className="font-display text-2xl text-ink-900">Application sent</h1>
           <p className="mt-3 font-sans text-sm text-slate-600">
-            Thanks! An A-Eye administrator will review your clinic details.
-            If approved, you'll get an email at your contact address with a
-            link to set your password for the clinic portal.
+            Thank you! An A-Eye admin will check your clinic's details. If
+            your clinic is approved, we'll email your contact address a link
+            to set your password.
           </p>
           <Link
             to="/login"
@@ -217,8 +217,9 @@ export default function ClinicSignupRequest() {
       <div className="w-full max-w-4xl">
         <h1 className="font-display text-2xl text-ink-900">Apply to join A-Eye</h1>
         <p className="mt-2 font-sans text-sm text-slate-600">
-          Submit your clinic's details for review. There's no account to
-          create right now — an administrator will follow up.
+          Fill in your clinic's details and send them to us. You don't need
+          to make an account yet. An A-Eye admin will check your application
+          and get back to you.
         </p>
 
         <form onSubmit={handleSubmit} className="mt-8" noValidate>
@@ -277,13 +278,13 @@ export default function ClinicSignupRequest() {
               value={form.clin_contactEmail}
               onChange={handleChange}
               className="mt-1.5 w-full rounded-lg border border-paper-300 bg-white px-3.5 py-2.5 font-sans text-sm text-ink-900 outline-none focus:border-ink-500 focus:ring-2 focus:ring-ink-500/20"
-              placeholder="Where we'll send your login details if approved"
+              placeholder="We'll send your login link here if you're approved"
             />
           </div>
 
           <div>
             <label htmlFor="clin_yearsOperating" className="block font-sans text-sm font-medium text-ink-900">
-              Years in operation
+              How many years has the clinic been open?
             </label>
             <input
               id="clin_yearsOperating"
@@ -321,13 +322,13 @@ export default function ClinicSignupRequest() {
 
           <div className="space-y-4 self-start rounded-lg border border-paper-300 bg-paper-200 p-4">
             <p className="font-sans text-xs text-slate-600">
-              Upload a clear photo or scan of each document to confirm your
-              clinic's eligibility. JPG or PNG, up to 10 MB each. We shrink
-              them automatically.
+              Upload a clear photo or scan of each document so we can check
+              that your clinic is real. Use JPG or PNG, up to 10 MB each. We
+              make the files smaller for you.
             </p>
             {[
               { key: 'permit', label: "Mayor's / Business Permit (current year)", required: true },
-              { key: 'doh', label: 'DOH License to Operate (if applicable)', required: false },
+              { key: 'doh', label: 'DOH License to Operate (only if your clinic needs one)', required: false },
             ].map(({ key, label, required }) => (
               <div key={key}>
                 <label htmlFor={`doc_${key}`} className="block font-sans text-sm font-medium text-ink-900">
@@ -375,7 +376,7 @@ export default function ClinicSignupRequest() {
               aria-describedby={missing.length > 0 ? 'submit-missing' : undefined}
               className="w-full rounded-lg bg-ink-900 px-4 py-2.5 font-sans text-sm font-semibold text-paper-100 transition hover:bg-ink-700 disabled:cursor-not-allowed disabled:opacity-60"
             >
-              {submitting ? 'Submitting…' : 'Submit request'}
+              {submitting ? 'Sending…' : 'Send application'}
             </button>
             {missing.length > 0 && (
               <p id="submit-missing" className="mt-2 font-sans text-xs text-slate-600">
@@ -387,7 +388,7 @@ export default function ClinicSignupRequest() {
         </form>
 
         <Link to="/login" className="mt-6 block font-sans text-xs text-slate-400 underline">
-          Already have an account? Sign in
+          Already have an account? Log in
         </Link>
       </div>
     </div>
